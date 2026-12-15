@@ -5,82 +5,79 @@
 
 @layer tokens {
   :root,
-  [data-theme="dark"] {
-    color-scheme: dark;
-    --bg: oklch(0.135 0.006 255);
-    --bg-elevated: oklch(0.168 0.007 255);
-    --bg-subtle: oklch(0.198 0.008 255);
-    --bg-code: oklch(0.112 0.006 255);
-    --bg-glass: oklch(0.145 0.006 255 / 0.82);
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #fafaf8;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #f2f2ee;
+    --bg-code: #f5f5f2;
+    --bg-glass: #fafaf8;
 
-    --border: oklch(0.258 0.009 255);
-    --border-subtle: oklch(0.215 0.007 255);
-    --border-strong: oklch(0.36 0.014 255);
+    --border: #e2e2dc;
+    --border-subtle: #ecece7;
+    --border-strong: #c8c8c0;
 
-    --text: oklch(0.945 0.004 250);
-    --text-muted: oklch(0.695 0.01 250);
-    --text-dim: oklch(0.515 0.01 250);
+    --text: #18181b;
+    --text-muted: #52525b;
+    --text-dim: #71717a;
 
-    --accent: oklch(0.70 0.16 244);
-    --accent-fg: oklch(0.13 0.01 250);
-    --accent-soft: color-mix(in oklch, var(--accent) 14%, transparent);
-    --accent-border: color-mix(in oklch, var(--accent) 42%, var(--border));
+    --accent: #1d4ed8;
+    --accent-fg: #ffffff;
+    --accent-soft: #eff6ff;
+    --accent-border: #bfdbfe;
 
-    --ok: oklch(0.74 0.16 155);
-    --ok-bg: color-mix(in oklch, var(--ok) 13%, transparent);
-    --ok-border: color-mix(in oklch, var(--ok) 38%, var(--border));
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --ok-border: #bbf7d0;
 
-    --warn: oklch(0.80 0.15 78);
-    --warn-bg: color-mix(in oklch, var(--warn) 14%, transparent);
-    --warn-border: color-mix(in oklch, var(--warn) 40%, var(--border));
+    --warn: #a16207;
+    --warn-bg: #fefce8;
+    --warn-border: #fde68a;
 
-    --err: oklch(0.69 0.19 22);
-    --err-bg: color-mix(in oklch, var(--err) 14%, transparent);
-    --err-border: color-mix(in oklch, var(--err) 42%, var(--border));
+    --err: #b91c1c;
+    --err-bg: #fef2f2;
+    --err-border: #fecaca;
 
-    --grid-dot: oklch(0.94 0.005 250 / 0.065);
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
 
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   }
 
-  [data-theme="light"] {
-    color-scheme: light;
-    --bg: oklch(0.985 0.003 250);
-    --bg-elevated: oklch(1 0 0);
-    --bg-subtle: oklch(0.956 0.005 250);
-    --bg-code: oklch(0.962 0.005 250);
-    --bg-glass: oklch(0.985 0.003 250 / 0.86);
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111317;
+    --bg-elevated: #171a20;
+    --bg-subtle: #1e222a;
+    --bg-code: #0e1014;
+    --bg-glass: #111317;
 
-    --border: oklch(0.875 0.007 250);
-    --border-subtle: oklch(0.922 0.005 250);
-    --border-strong: oklch(0.75 0.012 250);
+    --border: #2a2f3a;
+    --border-subtle: #222630;
+    --border-strong: #3c4352;
 
-    --text: oklch(0.185 0.008 255);
-    --text-muted: oklch(0.45 0.012 250);
-    --text-dim: oklch(0.58 0.01 250);
+    --text: #eceef2;
+    --text-muted: #a1a8b8;
+    --text-dim: #737b8c;
 
-    --accent: oklch(0.51 0.19 254);
-    --accent-fg: oklch(0.99 0.002 250);
-    --accent-soft: color-mix(in oklch, var(--accent) 10%, transparent);
-    --accent-border: color-mix(in oklch, var(--accent) 36%, var(--border));
+    --accent: #60a5fa;
+    --accent-fg: #0b1120;
+    --accent-soft: rgba(96, 165, 250, 0.12);
+    --accent-border: rgba(96, 165, 250, 0.35);
 
-    --ok: oklch(0.47 0.15 152);
-    --ok-bg: color-mix(in oklch, var(--ok) 10%, transparent);
-    --ok-border: color-mix(in oklch, var(--ok) 34%, var(--border));
+    --ok: #4ade80;
+    --ok-bg: rgba(74, 222, 128, 0.12);
+    --ok-border: rgba(74, 222, 128, 0.34);
 
-    --warn: oklch(0.54 0.15 72);
-    --warn-bg: color-mix(in oklch, var(--warn) 12%, transparent);
-    --warn-border: color-mix(in oklch, var(--warn) 36%, var(--border));
+    --warn: #facc15;
+    --warn-bg: rgba(250, 204, 21, 0.12);
+    --warn-border: rgba(250, 204, 21, 0.34);
 
-    --err: oklch(0.51 0.19 22);
-    --err-bg: color-mix(in oklch, var(--err) 10%, transparent);
-    --err-border: color-mix(in oklch, var(--err) 35%, var(--border));
-
-    --grid-dot: oklch(0.2 0.01 255 / 0.08);
+    --err: #f87171;
+    --err-bg: rgba(248, 113, 113, 0.12);
+    --err-border: rgba(248, 113, 113, 0.35);
   }
 }
 
@@ -213,15 +210,13 @@
 }
 
 @layer layout {
-  /* Sticky Glass Top Command Bar */
+  /* Clean Sticky Top Navigation Bar */
   .topbar {
     position: sticky;
     top: 0;
     z-index: 100;
-    height: 58px;
-    background: var(--bg-glass);
-    backdrop-filter: blur(16px) saturate(1.2);
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    height: 54px;
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
 
@@ -448,16 +443,12 @@
 }
 
 @layer components {
-  /* Asymmetric Split Hero with Subtle Blueprint Dot Matrix */
+  /* Technical Reference Overview Header */
   .hero-shell {
     container-type: inline-size;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background-color: var(--bg-elevated);
-    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
-    background-size: 24px 24px;
-    padding: clamp(22px, 3.2vw, 38px);
-    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0 28px;
+    margin-bottom: 24px;
   }
 
   .hero-split {
@@ -479,39 +470,19 @@
   }
 
   .eyebrow-row {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--bg);
-    border: 1px solid var(--border);
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    margin-bottom: 18px;
-  }
-
-  .live-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ok);
-    flex-shrink: 0;
+    font-size: 0.76rem;
+    color: var(--text-dim);
+    margin-bottom: 12px;
   }
 
   .hero-title {
-    font-size: clamp(2rem, 3.4vw, 3.05rem);
-    font-weight: 750;
-    letter-spacing: -0.04em;
-    line-height: 1.06;
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.18;
     color: var(--text);
-    margin-bottom: 16px;
-  }
-
-  .hero-title .accent-word {
-    color: var(--accent);
+    margin-bottom: 14px;
   }
 
   .hero-sub {
