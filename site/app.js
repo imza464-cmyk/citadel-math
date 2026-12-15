@@ -1465,6 +1465,10 @@ ${esc(cur.json)}</pre>
   }
 
   // Init
+  // history.replaceState() klasör derinliğini değiştirdiğinde göreli link/görsellerin 404 vermemesi için
+  // SITE_BASE tabanlı kesin URL'lere sabitle (root, alt sayfa ve yerel file:// uyumlu).
+  $$("[data-site-href]").forEach((el) => { el.setAttribute("href", SITE_BASE + el.dataset.siteHref); });
+  $$("[data-site-src]").forEach((el) => { el.setAttribute("src", SITE_BASE + el.dataset.siteSrc); });
   applyTheme(currentTheme);
   syncCounts();
   initLawFilters();
