@@ -36,6 +36,7 @@ ALL_15_MCP_TOOLS = [
     "kmath_regime_check",
     "kmath_buckingham_pi",
     "kmath_pareto_front",
+    "kmath_flow_sim",
 ]
 
 
@@ -43,7 +44,7 @@ class TestAll15McpToolsCoverage(unittest.TestCase):
     """Verify every exposed MCP tool is callable, documented with an Example, and returns valid JSON."""
 
     def test_all_15_tools_have_docstrings_and_examples(self):
-        self.assertEqual(len(ALL_15_MCP_TOOLS), 15)
+        self.assertEqual(len(ALL_15_MCP_TOOLS), 16)
         for name in ALL_15_MCP_TOOLS:
             with self.subTest(tool=name):
                 fn = getattr(kmath_mcp, name, None)
@@ -242,6 +243,35 @@ class TestAll15McpToolsCoverage(unittest.TestCase):
         )
         self.assertEqual(pf["status"], "ok")
         self.assertEqual(pf["skyline_count"], 2)
+
+    def test_16_kmath_flow_sim_uav_and_guards(self):
+        bad = json.loads(kmath_mcp.kmath_flow_sim(airfoil="INVALID"))
+        self.assertEqual(bad["status"], "error")
+        supersonic = json.loads(kmath_mcp.kmath_flow_sim(airfoil="2412", velocity_ms=150.0))
+        self.assertEqual(supersonic["status"], "error")
+
+        res = json.loads(
+            kmath_mcp.kmath_flow_sim(
+                airfoil="2412",
+                aoa_deg=6.0,
+                velocity_ms=20.0,
+                span_m=1.8,
+                chord_m=0.25,
+                enable_cfd3d=False,
+                output_name="_mcp_test_uav",
+            )
+        )
+        try:
+            self.assertEqual(res["status"], "ok")
+            self.assertTrue(res["regime"]["z7_dimensional_audit_passed"])
+            self.assertGreater(res["xfoil_panel_bl"]["cl"], 0.6)
+            self.assertEqual(res["vlm3d"]["streamlines_3d_count"], 14)
+            self.assertTrue(os.path.isfile(res["artifacts"]["html_3d"]))
+            self.assertTrue(os.path.isfile(res["artifacts"]["stl_wing"]))
+        finally:
+            for p in (res.get("artifacts") or {}).values():
+                if p and os.path.isfile(p):
+                    os.remove(p)
 
 
 class TestPythonEngineModules(unittest.TestCase):

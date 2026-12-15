@@ -92,6 +92,7 @@ def main() -> None:
         f.write(f"window.CITADEL_SSOT = {payload};\n")
 
     hashes = stamp_asset_hashes()
+    subprocess.run([sys.executable, os.path.join(SITE_DIR, "build_pages.py")], check=True)
     size_kb = os.path.getsize(OUT_PATH) / 1024.0
     print(
         f"[OK] Generated {OUT_PATH} ({size_kb:.1f} KB) | "

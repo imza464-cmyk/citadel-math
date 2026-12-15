@@ -174,7 +174,9 @@
       "law_simple_pendulum_period",
       "law_gravitational_potential_energy_near_surface",
       "law_kozeny_darcy_hydraulic_conductivity",
-      "law_hydrostatic_fluid_pressure"
+      "law_hydrostatic_fluid_pressure",
+      "law_uav_electric_breguet_range",
+      "law_uav_banked_turn_radius"
     ]
   },
   "I_sp": {
@@ -923,7 +925,12 @@
       "law_acoustic_plane_wave_intensity",
       "law_jeans_gravitational_instability_length",
       "law_kozeny_darcy_hydraulic_conductivity",
-      "law_hydrostatic_fluid_pressure"
+      "law_hydrostatic_fluid_pressure",
+      "law_uav_actuator_disk_induced_velocity",
+      "law_uav_ideal_hover_power",
+      "law_uav_propeller_thrust",
+      "law_uav_propeller_power",
+      "law_uav_stall_speed"
     ]
   },
   "v_ntr": {
@@ -1035,7 +1042,9 @@
       "law_weber_number",
       "law_capillary_number",
       "law_strouhal_number",
-      "law_peclet_number_thermal"
+      "law_peclet_number_thermal",
+      "law_uav_propeller_advance_ratio",
+      "law_uav_banked_turn_radius"
     ]
   },
   "mu": {
@@ -2527,7 +2536,8 @@
     "si_representation": "1 (Boyutsuz)",
     "produced_by": [],
     "consumed_by": [
-      "law_aerodynamic_lift"
+      "law_aerodynamic_lift",
+      "law_uav_induced_drag_coeff"
     ]
   },
   "a_sound": {
@@ -3770,7 +3780,8 @@
     ],
     "si_representation": "M L^2 T^-3",
     "produced_by": [
-      "law_friis_free_space_received_power"
+      "law_friis_free_space_received_power",
+      "law_uav_friis_received_power"
     ],
     "consumed_by": []
   },
@@ -3788,7 +3799,8 @@
     "si_representation": "1 (Boyutsuz)",
     "produced_by": [],
     "consumed_by": [
-      "law_friis_free_space_received_power"
+      "law_friis_free_space_received_power",
+      "law_uav_friis_received_power"
     ]
   },
   "G_rx": {
@@ -3805,7 +3817,8 @@
     "si_representation": "1 (Boyutsuz)",
     "produced_by": [],
     "consumed_by": [
-      "law_friis_free_space_received_power"
+      "law_friis_free_space_received_power",
+      "law_uav_friis_received_power"
     ]
   },
   "lambda_em": {
@@ -11353,5 +11366,697 @@
       "law_schwarzschild_photon_sphere_radius"
     ],
     "consumed_by": []
+  },
+  "v_i_hover": {
+    "dimension_key": "velocity",
+    "z7_vector": [
+      0,
+      1,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L T^-1",
+    "produced_by": [
+      "law_uav_actuator_disk_induced_velocity"
+    ],
+    "consumed_by": []
+  },
+  "T_rotor": {
+    "dimension_key": "force",
+    "z7_vector": [
+      1,
+      1,
+      -2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L T^-2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_actuator_disk_induced_velocity",
+      "law_uav_ideal_hover_power",
+      "law_uav_rotor_disk_loading"
+    ]
+  },
+  "A_disk": {
+    "dimension_key": "area",
+    "z7_vector": [
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L^2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_actuator_disk_induced_velocity",
+      "law_uav_ideal_hover_power",
+      "law_uav_rotor_disk_loading"
+    ]
+  },
+  "P_hover_ideal": {
+    "dimension_key": "power",
+    "z7_vector": [
+      1,
+      2,
+      -3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L^2 T^-3",
+    "produced_by": [
+      "law_uav_ideal_hover_power"
+    ],
+    "consumed_by": []
+  },
+  "DL_rotor": {
+    "dimension_key": "pressure",
+    "z7_vector": [
+      1,
+      -1,
+      -2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L^-1 T^-2",
+    "produced_by": [
+      "law_uav_rotor_disk_loading"
+    ],
+    "consumed_by": []
+  },
+  "T_prop": {
+    "dimension_key": "force",
+    "z7_vector": [
+      1,
+      1,
+      -2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L T^-2",
+    "produced_by": [
+      "law_uav_propeller_thrust"
+    ],
+    "consumed_by": []
+  },
+  "C_T_prop": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_propeller_thrust"
+    ]
+  },
+  "n_rps": {
+    "dimension_key": "frequency",
+    "z7_vector": [
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "T^-1",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_propeller_thrust",
+      "law_uav_propeller_power",
+      "law_uav_propeller_advance_ratio"
+    ]
+  },
+  "D_prop": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_propeller_thrust",
+      "law_uav_propeller_power",
+      "law_uav_propeller_advance_ratio"
+    ]
+  },
+  "P_prop": {
+    "dimension_key": "power",
+    "z7_vector": [
+      1,
+      2,
+      -3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L^2 T^-3",
+    "produced_by": [
+      "law_uav_propeller_power"
+    ],
+    "consumed_by": []
+  },
+  "C_P_prop": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_propeller_power"
+    ]
+  },
+  "J_prop": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [
+      "law_uav_propeller_advance_ratio"
+    ],
+    "consumed_by": []
+  },
+  "v_stall": {
+    "dimension_key": "velocity",
+    "z7_vector": [
+      0,
+      1,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L T^-1",
+    "produced_by": [
+      "law_uav_stall_speed"
+    ],
+    "consumed_by": []
+  },
+  "W_uav": {
+    "dimension_key": "force",
+    "z7_vector": [
+      1,
+      1,
+      -2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L T^-2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_stall_speed",
+      "law_uav_rate_of_climb"
+    ]
+  },
+  "S_wing": {
+    "dimension_key": "area",
+    "z7_vector": [
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L^2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_stall_speed",
+      "law_uav_horizontal_tail_volume",
+      "law_uav_vertical_tail_volume"
+    ]
+  },
+  "C_L_max": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_stall_speed"
+    ]
+  },
+  "C_Di": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [
+      "law_uav_induced_drag_coeff"
+    ],
+    "consumed_by": []
+  },
+  "e_oswald": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_induced_drag_coeff"
+    ]
+  },
+  "AR_wing": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_induced_drag_coeff"
+    ]
+  },
+  "R_uav": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [
+      "law_uav_electric_breguet_range"
+    ],
+    "consumed_by": []
+  },
+  "eta_prop": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_electric_breguet_range"
+    ]
+  },
+  "e_bat": {
+    "dimension_key": "specific_energy",
+    "z7_vector": [
+      0,
+      2,
+      -2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L^2 T^-2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_electric_breguet_range"
+    ]
+  },
+  "m_bat": {
+    "dimension_key": "mass",
+    "z7_vector": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_electric_breguet_range"
+    ]
+  },
+  "m_uav": {
+    "dimension_key": "mass",
+    "z7_vector": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_electric_breguet_range"
+    ]
+  },
+  "LD_ratio": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_electric_breguet_range"
+    ]
+  },
+  "v_roc": {
+    "dimension_key": "velocity",
+    "z7_vector": [
+      0,
+      1,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L T^-1",
+    "produced_by": [
+      "law_uav_rate_of_climb"
+    ],
+    "consumed_by": []
+  },
+  "P_avail": {
+    "dimension_key": "power",
+    "z7_vector": [
+      1,
+      2,
+      -3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L^2 T^-3",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_rate_of_climb"
+    ]
+  },
+  "P_req": {
+    "dimension_key": "power",
+    "z7_vector": [
+      1,
+      2,
+      -3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L^2 T^-3",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_rate_of_climb"
+    ]
+  },
+  "R_turn": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [
+      "law_uav_banked_turn_radius"
+    ],
+    "consumed_by": []
+  },
+  "V_H": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [
+      "law_uav_horizontal_tail_volume"
+    ],
+    "consumed_by": []
+  },
+  "S_htail": {
+    "dimension_key": "area",
+    "z7_vector": [
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L^2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_horizontal_tail_volume"
+    ]
+  },
+  "l_tail": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_horizontal_tail_volume",
+      "law_uav_vertical_tail_volume"
+    ]
+  },
+  "c_mac": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_horizontal_tail_volume"
+    ]
+  },
+  "V_V": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [
+      "law_uav_vertical_tail_volume"
+    ],
+    "consumed_by": []
+  },
+  "S_vtail": {
+    "dimension_key": "area",
+    "z7_vector": [
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L^2",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_vertical_tail_volume"
+    ]
+  },
+  "b_wing": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_vertical_tail_volume"
+    ]
+  },
+  "P_tx": {
+    "dimension_key": "power",
+    "z7_vector": [
+      1,
+      2,
+      -3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "M L^2 T^-3",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_friis_received_power"
+    ]
+  },
+  "lambda_rf": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_friis_received_power"
+    ]
+  },
+  "d_link": {
+    "dimension_key": "length",
+    "z7_vector": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "L",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_friis_received_power"
+    ]
+  },
+  "n_load": {
+    "dimension_key": "dimensionless",
+    "z7_vector": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "si_representation": "1 (Boyutsuz)",
+    "produced_by": [],
+    "consumed_by": [
+      "law_uav_banked_turn_radius"
+    ]
   }
 }

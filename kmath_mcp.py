@@ -16,6 +16,7 @@ import functools
 import inspect
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1097,6 +1098,212 @@ def kmath_pareto_front(
     if rc != 0:
         return json.dumps({"status": "error", "message": err or out}, ensure_ascii=False)
     return out
+
+
+@_async_mcp_tool
+def kmath_flow_sim(
+    airfoil: Annotated[str, Field(description="NACA 4-haneli kanat profili kodu (örn: '2412', '4415', '0012').")] = "2412",
+    aoa_deg: Annotated[float, Field(description="Hücum açısı AoA [derece] (-20 .. +20).")] = 6.0,
+    velocity_ms: Annotated[float, Field(description="Serbest akım seyir hızı [m/s] (sıkıştırılamaz Ma < 0.30, tipik 8..60).")] = 20.0,
+    chord_m: Annotated[float, Field(description="Ortalama kanat veteri c [m] (örn: 0.25).")] = 0.25,
+    span_m: Annotated[float, Field(description="Kanat açıklığı b [m] (örn: 1.8).")] = 1.8,
+    altitude_m: Annotated[float, Field(description="USSA-1976 uçuş irtifası [m] (örn: 500).")] = 500.0,
+    mass_kg: Annotated[float, Field(description="İHA toplam kalkış kütlesi MTOW [kg] (örn: 4.5).")] = 4.5,
+    battery_wh: Annotated[float, Field(description="Batarya enerji kapasitesi [Wh] (örn: 222.0 = 6S 10000mAh).")] = 222.0,
+    prop_efficiency: Annotated[float, Field(description="Toplam itki verimi (0.20 .. 0.95).")] = 0.70,
+    load_factor_g: Annotated[float, Field(description="Yapısal manevra yük faktörü [G] (örn: 3.8).")] = 3.8,
+    taper_ratio: Annotated[float, Field(description="Kanat sivrilme oranı lambda = c_tip/c_root (0.35 .. 1.0).")] = 0.75,
+    washout_deg: Annotated[float, Field(description="Kanat ucu geometrik burulması [derece] (negatif = tip-stall koruma, örn: -2.0).")] = -2.0,
+    spar_material: Annotated[str, Field(description="SSOT materials.json kanat kirişi malzeme ID'si (örn: 'mat_toray_t300_epoxy_cfrp', 'mat_al_7075_t6', 'mat_eglass_epoxy_gfrp', 'mat_balsa_medium').")] = "mat_toray_t300_epoxy_cfrp",
+    enable_cfd3d: Annotated[bool, Field(description="True ise Saf Rust 3D D3Q19 TRT-LBM hacimsel CFD (129k voksel, Q-kriteri, _3d.vtk) çalıştırır.")] = True,
+    cfd3d_steps: Annotated[int, Field(description="3D D3Q19 zaman adımı sayısı (60..300, varsayılan 140).")] = 140,
+    output_name: Annotated[str, Field(description="İsteğe bağlı güvenli çıktı öneki (yalnızca harf/rakam/'_'/'-', examples/ altına yazılır).")] = "",
+) -> str:
+    """Saf Rust çok-doğruluklu İHA Aerodinamik, 3B CFD ve Mühendislik Süitini çalıştırır: XFOIL-sınıfı 72-panel Panel+BL (Thwaites/Michel/Head + LSB), 48-panel 3B VLM + Biot-Savart kanat ucu girdapları ve Trefftz X-kesiti, eCalc/QPROP BEMT motor-pervane tork dengesi, 15-mod Prandtl Lifting-Line, SSOT kanat kirişi boyutlandırma, 2B TRT-LBM ve isteğe bağlı 3B D3Q19 TRT-LBM hacimsel CFD. Etkileşimli 3B WebGL HTML + su geçirmez .stl + ParaView .vtk/_3d.vtk üretir.
+
+    Example:
+        kmath_flow_sim(airfoil="4415", aoa_deg=6.0, velocity_ms=22.0, span_m=2.2, chord_m=0.28, mass_kg=5.0)
+        -> {"status": "ok", "xfoil_panel_bl": {...}, "vlm3d": {...}, "artifacts": {"html_3d": "...", "stl_wing": "..."}}
+    """
+    from engine.flow_viz import render_flow_html
+
+    af_clean = re.sub(r"^naca", "", str(airfoil).strip(), flags=re.IGNORECASE).strip()
+    if not re.fullmatch(r"\d{4}", af_clean):
+        return json.dumps(
+            {"status": "error", "message": f"Geçersiz 4-haneli NACA kodu: '{airfoil}'. Örnek: '2412', '4415', '0012'."},
+            ensure_ascii=False,
+        )
+    if not (-20.0 <= aoa_deg <= 20.0):
+        return json.dumps({"status": "error", "message": "aoa_deg [-20, 20] aralığında olmalıdır."}, ensure_ascii=False)
+    if not (1.0 <= velocity_ms <= 95.0):
+        return json.dumps({"status": "error", "message": "velocity_ms [1, 95] m/s (Ma < 0.30) aralığında olmalıdır."}, ensure_ascii=False)
+    if not (0.03 <= chord_m <= 5.0 and 0.2 <= span_m <= 40.0 and 0.1 <= mass_kg <= 5000.0):
+        return json.dumps({"status": "error", "message": "Geometri/kütle sınır dışı (chord 0.03..5m, span 0.2..40m, mass 0.1..5000kg)."}, ensure_ascii=False)
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,64}", str(spar_material).strip()):
+        return json.dumps({"status": "error", "message": f"Geçersiz spar_material ID: '{spar_material}'."}, ensure_ascii=False)
+
+    stem = output_name.strip() or f"uav_flow_naca{af_clean}"
+    stem = re.sub(r"[^A-Za-z0-9_-]", "_", stem)[:48] or f"uav_flow_naca{af_clean}"
+    out_dir = os.path.join(ROOT_DIR, "examples")
+    os.makedirs(out_dir, exist_ok=True)
+    out_prefix = os.path.abspath(os.path.join(out_dir, stem))
+    if not out_prefix.startswith(os.path.abspath(out_dir) + os.sep):
+        return json.dumps({"status": "error", "message": "Geçersiz çıktı yolu (path traversal engellendi)."}, ensure_ascii=False)
+
+    json_path = out_prefix + ".json"
+    vtk_path = out_prefix + ".vtk"
+    vtk3d_path = out_prefix + "_3d.vtk"
+    stl_path = out_prefix + ".stl"
+    html_path = out_prefix + ".html"
+
+    steps_3d = max(60, min(300, int(cfd3d_steps)))
+    cmd = [
+        "flow",
+        "--airfoil", af_clean,
+        "--aoa", str(float(aoa_deg)),
+        "--velocity", str(float(velocity_ms)),
+        "--chord", str(float(chord_m)),
+        "--span", str(float(span_m)),
+        "--altitude", str(float(altitude_m)),
+        "--mass", str(float(mass_kg)),
+        "--battery-wh", str(float(battery_wh)),
+        "--prop-eta", str(max(0.20, min(0.95, float(prop_efficiency)))),
+        "--load-factor", str(max(1.0, min(15.0, float(load_factor_g)))),
+        "--taper", str(max(0.35, min(1.0, float(taper_ratio)))),
+        "--washout", str(max(-10.0, min(6.0, float(washout_deg)))),
+        "--spar-material", str(spar_material).strip(),
+        "--json-out", json_path,
+        "--vtk-out", vtk_path,
+        "--stl-out", stl_path,
+        "--json",
+    ]
+    if enable_cfd3d:
+        cmd.extend(["--cfd3d", "--cfd3d-steps", str(steps_3d), "--vtk3d-out", vtk3d_path])
+
+    rc, out, err = _run_rust_cli(cmd, timeout_s=60.0)
+    if rc != 0:
+        return json.dumps({"status": "error", "message": err or out}, ensure_ascii=False)
+
+    with open(json_path, "r", encoding="utf-8") as fj:
+        flow_data = json.load(fj)
+    html_doc = render_flow_html(flow_data)
+    with open(html_path, "w", encoding="utf-8") as fh:
+        fh.write(html_doc)
+
+    u = flow_data.get("uav", {})
+    pb = u.get("panel_bl", {})
+    pr = u.get("propulsion", {})
+    vlm = u.get("vlm3d", {})
+    c3 = flow_data.get("cfd3d")
+
+    summary: Dict[str, Any] = {
+        "status": "ok",
+        "inputs": {
+            "airfoil": flow_data.get("airfoil_code"),
+            "aoa_deg": flow_data.get("aoa_deg"),
+            "velocity_ms": flow_data.get("velocity_ms"),
+            "chord_m": flow_data.get("chord_m"),
+            "span_m": flow_data.get("span_m"),
+            "altitude_m": flow_data.get("altitude_m"),
+            "mass_kg": u.get("mass_kg"),
+            "battery_wh": u.get("battery_wh"),
+            "taper_ratio": u.get("taper_ratio"),
+            "washout_deg": u.get("washout_deg"),
+            "load_factor_g": u.get("load_factor_g"),
+            "spar_material": u.get("spar_material_id"),
+        },
+        "regime": {
+            "rho_kg_m3": round(float(flow_data.get("rho_kg_m3", 0.0)), 4),
+            "mach_number": round(float(flow_data.get("mach_number", 0.0)), 4),
+            "reynolds_flight": round(float(flow_data.get("reynolds_flight", 0.0)), 1),
+            "dynamic_pressure_pa": round(float(flow_data.get("dynamic_pressure_pa", 0.0)), 2),
+            "z7_dimensional_audit_passed": bool(flow_data.get("z7_dimensional_audit_passed")),
+            "incompressible_regime_ok": bool(flow_data.get("incompressible_regime_ok")),
+        },
+        "xfoil_panel_bl": {
+            "n_panels": pb.get("n_panels"),
+            "cl": round(float(pb.get("cl", 0.0)), 4),
+            "cd": round(float(pb.get("cd", 0.0)), 5),
+            "cm_quarter": round(float(pb.get("cm_quarter", 0.0)), 4),
+            "cl_cd": round(float(pb.get("cl_cd", 0.0)), 2),
+            "x_tr_upper": round(float(pb.get("x_tr_upper", 0.0)), 3),
+            "x_tr_lower": round(float(pb.get("x_tr_lower", 0.0)), 3),
+            "lsb_detected_upper": bool(pb.get("lsb_detected_upper")),
+        },
+        "vlm3d": {
+            "total_panels": vlm.get("total_panels"),
+            "cl": round(float(vlm.get("cl", 0.0)), 4),
+            "cd_induced": round(float(vlm.get("cd_induced", 0.0)), 5),
+            "cl_alpha_per_rad": round(float(vlm.get("cl_alpha_per_rad", 0.0)), 3),
+            "cm_alpha_per_rad": round(float(vlm.get("cm_alpha_per_rad", 0.0)), 3),
+            "cl_beta_per_rad": round(float(vlm.get("cl_beta_per_rad", 0.0)), 4),
+            "static_margin_pct": round(float(vlm.get("static_margin_pct", 0.0)), 2),
+            "streamlines_3d_count": len(vlm.get("streamlines_3d", [])),
+        },
+        "lifting_line_3d": {
+            "aspect_ratio": round(float(u.get("aspect_ratio", 0.0)), 2),
+            "oswald_e": round(float(u.get("oswald_e", 0.0)), 3),
+            "lift_3d_n": round(float(u.get("lift_3d_n", 0.0)), 2),
+            "drag_3d_n": round(float(u.get("drag_3d_n", 0.0)), 2),
+            "ld_3d": round(float(u.get("ld_3d", 0.0)), 2),
+            "tip_stall_status": u.get("tip_stall_status"),
+        },
+        "propulsion_qprop": {
+            "prop_label": pr.get("prop_label"),
+            "max_static_twr": round(float(pr.get("max_static_twr", 0.0)), 2),
+            "cruise_throttle_pct": round(float(pr.get("cruise_throttle_pct", 0.0)), 1),
+            "static_thrust_n": round(float((pr.get("static_full_throttle") or {}).get("thrust_n", 0.0)), 2),
+            "cruise_rpm": round(float((pr.get("cruise_point") or {}).get("rpm", 0.0)), 0),
+            "cruise_total_efficiency": round(float((pr.get("cruise_point") or {}).get("total_efficiency", 0.0)), 3),
+            "propulsion_status": pr.get("propulsion_status"),
+        },
+        "mission_and_hardware": {
+            "stall_speed_ms": round(float(u.get("stall_speed_ms", 0.0)), 2),
+            "endurance_min": round(float(u.get("endurance_min", 0.0)), 1),
+            "range_km": round(float(u.get("range_km", 0.0)), 1),
+            "rate_of_climb_ms": round(float(u.get("rate_of_climb_ms", 0.0)), 2),
+            "spar_material_id": u.get("spar_material_id"),
+            "spar_mass_g": round(float(u.get("spar_mass_g", 0.0)), 1),
+            "spar_tip_deflection_mm": round(float(u.get("spar_tip_deflection_mm", 0.0)), 1),
+            "spar_carbon_sf": round(float(u.get("spar_carbon_sf", 0.0)), 2),
+            "esc_min_rating_a": round(float(u.get("esc_min_rating_a", 0.0)), 0),
+            "servo_kg_cm": {
+                "aileron": round(float(u.get("aileron_servo_kg_cm", 0.0)), 2),
+                "elevator": round(float(u.get("elevator_servo_kg_cm", 0.0)), 2),
+                "rudder": round(float(u.get("rudder_servo_kg_cm", 0.0)), 2),
+            },
+            "vibration_status": u.get("vibration_status"),
+            "rf_link_status": u.get("rf_link_status"),
+        },
+        "cfd2d_lbm": {
+            "grid": [flow_data.get("nx"), flow_data.get("ny")],
+            "mass_conservation_rel_error": round(float(flow_data.get("mass_conservation_rel_error", 0.0)), 5),
+            "max_divergence": round(float(flow_data.get("max_divergence", 0.0)), 6),
+            "converged": bool(flow_data.get("converged")),
+        },
+        "cfd3d_d3q19": (
+            {
+                "grid": [c3.get("nx"), c3.get("ny"), c3.get("nz")],
+                "total_voxels": c3.get("total_voxels"),
+                "solid_voxels": c3.get("solid_voxels"),
+                "mass_conservation_rel_error": round(float(c3.get("mass_conservation_rel_error", 0.0)), 5),
+                "max_divergence": round(float(c3.get("max_divergence", 0.0)), 5),
+                "q_criterion_cores": len(c3.get("q_iso_voxels", [])),
+                "reynolds_resolved": round(float(c3.get("reynolds_resolved", 0.0)), 1),
+            }
+            if c3
+            else None
+        ),
+        "artifacts": {
+            "html_3d": html_path,
+            "stl_wing": stl_path,
+            "vtk_2d": vtk_path,
+            "vtk_3d": vtk3d_path if c3 else None,
+            "json_full": json_path,
+        },
+        "model_caveats": flow_data.get("model_caveats", []),
+    }
+    return json.dumps(summary, ensure_ascii=False)
 
 
 def main() -> None:

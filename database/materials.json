@@ -1838,5 +1838,189 @@
       "Kurtz, UHMWPE Biomaterials Handbook (3rd Ed., Academic Press)",
       "Celanese GUR 1020 Medical Grade Datasheet (ISO 5834-2)"
     ]
+  },
+  {
+    "id": "mat_balsa_structural",
+    "name": "Balsa Ahşap (Ochroma pyramidale, Orta Yoğunluklu İHA Yapısal)",
+    "category": "uav_airframe",
+    "density_kg_m3": 160.0,
+    "tensile_strength_mpa": 19.9,
+    "yield_strength_mpa": 12.1,
+    "youngs_modulus_gpa": 3.71,
+    "max_temperature_k": 393.0,
+    "thermal_conductivity_w_mk": 0.055,
+    "condition": "Kiln-dried 12% MC, parallel to grain (end-grain/rib grade)",
+    "failure_mode": "composite_laminate",
+    "yield_strength_range_mpa": [
+      8.0,
+      16.0
+    ],
+    "description": "Çok düşük yoğunluğu ve yüksek özgül eğilme rijitliğiyle klasik İHA kanat sinirleri, spar gövdeleri ve sandviç çekirdeklerinde kullanılan yapısal balsa.",
+    "sources": [
+      "USDA Forest Products Laboratory — Wood Handbook (FPL-GTR-282), Table 5-3a",
+      "MatWeb — Balsa Wood (Ochroma pyramidale) Mechanical Properties",
+      "M. Borrega & L. J. Gibson, Mechanics of Balsa Wood, Mechanics of Materials 84 (2015)"
+    ]
+  },
+  {
+    "id": "mat_epo_foam_uav",
+    "name": "EPO Köpük (Expanded Polyolefin Copolymer, İHA Gövde Kalıbı)",
+    "category": "uav_airframe",
+    "density_kg_m3": 60.0,
+    "tensile_strength_mpa": 2.1,
+    "yield_strength_mpa": 0.75,
+    "youngs_modulus_gpa": 0.055,
+    "max_temperature_k": 363.0,
+    "thermal_conductivity_w_mk": 0.036,
+    "condition": "Steam-chest molded closed-cell polyolefin copolymer (60 g/L)",
+    "failure_mode": "foam_insulator",
+    "yield_strength_range_mpa": [
+      0.5,
+      1.0
+    ],
+    "description": "Sabit kanatlı mini/taktik İHA gövdelerinde yüksek yüzey kalitesi, yapıştırıcı uyumu ve darbe sönümleme özelliği nedeniyle en yaygın kullanılan kalıplı köpük.",
+    "sources": [
+      "Sekisui Plastics — Piocelan (EPO Expanded Polyolefin) Technical Datasheet",
+      "JSP Corporation — Expanded Polyolefin Copolymer Mechanical Properties",
+      "MatWeb — Expanded Polyolefin Structural Foam Reference Data"
+    ]
+  },
+  {
+    "id": "mat_epp_foam_uav",
+    "name": "EPP Köpük (Expanded Polypropylene, Darbe Dayanımlı FPV/İHA)",
+    "category": "uav_airframe",
+    "density_kg_m3": 45.0,
+    "tensile_strength_mpa": 0.95,
+    "yield_strength_mpa": 0.34,
+    "youngs_modulus_gpa": 0.028,
+    "max_temperature_k": 383.0,
+    "thermal_conductivity_w_mk": 0.038,
+    "condition": "Closed-cell expanded polypropylene bead foam (45 g/L, ISO 844)",
+    "failure_mode": "foam_insulator",
+    "yield_strength_range_mpa": [
+      0.22,
+      0.48
+    ],
+    "description": "Yüksek elastik geri kazanımı sayesinde sert iniş ve darbelere kırılmadan dayanan uçan kanat ve FPV İHA gövde köpüğü.",
+    "sources": [
+      "JSP ARPRO 45 g/L EPP Technical Data Sheet (ISO 844 / ISO 1798)",
+      "BASF Neopolen P — Expanded Polypropylene Mechanical Properties",
+      "MatWeb — Expanded Polypropylene (EPP) 45 kg/m^3 Datasheet"
+    ]
+  },
+  {
+    "id": "mat_rohacell_51_igf",
+    "name": "Rohacell 51 IG-F (PMI Havacılık Sandviç Çekirdek Köpüğü)",
+    "category": "uav_airframe",
+    "density_kg_m3": 52.0,
+    "tensile_strength_mpa": 1.9,
+    "yield_strength_mpa": 0.9,
+    "youngs_modulus_gpa": 0.07,
+    "max_temperature_k": 453.0,
+    "thermal_conductivity_w_mk": 0.03,
+    "condition": "Fine-cell polymethacrylimide (PMI) rigid aerospace core (ISO 844 / ASTM D638)",
+    "failure_mode": "foam_insulator",
+    "yield_strength_range_mpa": [
+      0.75,
+      1.1
+    ],
+    "description": "Otoklavda karbon/epoksi prepreg ile kürlenebilen, çok düşük reçine emilimli yüksek performanslı İHA kompozit kanat sandviç çekirdeği.",
+    "sources": [
+      "Evonik Industries — ROHACELL IG-F Product Information Technical Datasheet",
+      "Daicel-Evonik — ROHACELL 51 IG-F Mechanical & Thermal Properties",
+      "MatWeb — Evonik ROHACELL 51 IG-F Polymethacrylimide Foam"
+    ]
+  },
+  {
+    "id": "mat_toray_t300_epoxy_cfrp",
+    "name": "Toray T300 / Epoksi 0° UD Karbon Fiber Kompozit (İHA Kiriş & Gövde)",
+    "category": "uav_airframe",
+    "density_kg_m3": 1550.0,
+    "tensile_strength_mpa": 1860.0,
+    "yield_strength_mpa": 1500.0,
+    "youngs_modulus_gpa": 135.0,
+    "max_temperature_k": 413.0,
+    "thermal_conductivity_w_mk": 5.5,
+    "condition": "0° unidirectional laminate, Vf=60% Toray T300 PAN fiber in 120°C-cure epoxy",
+    "failure_mode": "composite_laminate",
+    "yield_strength_range_mpa": [
+      1300.0,
+      1750.0
+    ],
+    "description": "İHA kanat ana kiriş boruları ve multirotor kolları için endüstri standardı yüksek özgül mukavemetli karbon/epoksi laminatı.",
+    "sources": [
+      "Toray Composite Materials America — T300 Standard Modulus Carbon Fiber Data Sheet",
+      "Rock West Composites — Toray T300/Epoxy Unidirectional Laminate Reference",
+      "MIL-HDBK-17 / CMH-17 Composite Materials Handbook Vol. 2"
+    ]
+  },
+  {
+    "id": "mat_e_glass_epoxy_gfrp",
+    "name": "E-Glass / Epoksi GFRP (RF-Şeffaf İHA Radom & Gövde Kompoziti)",
+    "category": "uav_airframe",
+    "density_kg_m3": 1850.0,
+    "tensile_strength_mpa": 580.0,
+    "yield_strength_mpa": 450.0,
+    "youngs_modulus_gpa": 38.0,
+    "max_temperature_k": 413.0,
+    "thermal_conductivity_w_mk": 0.35,
+    "condition": "0° unidirectional / balanced E-glass epoxy laminate (Vf=55%)",
+    "failure_mode": "composite_laminate",
+    "yield_strength_range_mpa": [
+      380.0,
+      520.0
+    ],
+    "description": "Karbon fiberin aksine GPS, telemetri ve radar sinyallerini engellemeden geçiren (RF-şeffaf) İHA burun radomu ve gövde kabuğu kompoziti.",
+    "sources": [
+      "CMH-17 (MIL-HDBK-17) — E-Glass / Epoxy Laminate Mechanical Properties",
+      "Hexcel Composites — HexPly E-Glass Prepreg Selector Guide",
+      "MatWeb — E-Glass / Epoxy Composite Laminate Reference"
+    ]
+  },
+  {
+    "id": "mat_pa12_cf_3dprint",
+    "name": "PA12-CF15 (Karbon Fiber Takviyeli Naylon 12, 3B Baskı İHA Parçaları)",
+    "category": "uav_airframe",
+    "density_kg_m3": 1100.0,
+    "tensile_strength_mpa": 76.0,
+    "yield_strength_mpa": 65.0,
+    "youngs_modulus_gpa": 4.8,
+    "max_temperature_k": 423.0,
+    "thermal_conductivity_w_mk": 0.32,
+    "condition": "FDM/FFF annealed X-Y build orientation, 15% chopped carbon fiber, dry",
+    "failure_mode": "ductile",
+    "yield_strength_range_mpa": [
+      55.0,
+      75.0
+    ],
+    "description": "Düşük nem emilimi ve yüksek boyutsal kararlılığıyla 3B yazıcıda üretilen İHA motor yatakları, gimbal braketleri ve kol kelepçeleri için endüstriyel polimer kompozit.",
+    "sources": [
+      "Bambu Lab / Polymaker Fiberon PA12-CF15 Technical Data Sheet (ISO 527)",
+      "Stratasys FDM Nylon 12CF Engineering Material Datasheet",
+      "MatWeb — Carbon-Fiber Reinforced Polyamide 12 (PA12-CF) Properties"
+    ]
+  },
+  {
+    "id": "mat_finnish_birch_plywood",
+    "name": "Fin Huş Havacılık Kontrplağı (MIL-P-6070 / GL-1 İHA Firewall)",
+    "category": "uav_airframe",
+    "density_kg_m3": 680.0,
+    "tensile_strength_mpa": 95.0,
+    "yield_strength_mpa": 68.0,
+    "youngs_modulus_gpa": 11.5,
+    "max_temperature_k": 393.0,
+    "thermal_conductivity_w_mk": 0.13,
+    "condition": "Multi-ply cross-laminated Finnish birch, waterproof phenolic glue (MIL-P-6070, 0°)",
+    "failure_mode": "composite_laminate",
+    "yield_strength_range_mpa": [
+      55.0,
+      82.0
+    ],
+    "description": "Yüksek cıvata ezilme dayanımı ve titreşim sönümlemesi sayesinde İHA motor duvarı (firewall), iniş takımı plakası ve kanat kök sinirlerinde kullanılan havacılık kontrplağı.",
+    "sources": [
+      "MIL-P-6070B — Plywood and Veneer, Aircraft Flat Panel Specification",
+      "Aircraft Spruce & Wicks Aircraft — Finnish Birch Aircraft Plywood GL-1 Technical Data",
+      "USDA Forest Products Laboratory — Wood Handbook (Birch Plywood Structural Design)"
+    ]
   }
 ]

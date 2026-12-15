@@ -125,3 +125,11 @@ Bu belge, **Matematik Çekirdeği (`kmath` / `Citadel-Math`)** projesinde tespit
   2. `site/app.js` içindeki tüm DOM olay bağlamaları savunmacı `on(sel, ev, fn)` kontrolüne geçirildi; `site/styles.css` içinde `html { overflow-x: hidden }` kaldırılıp `.quickrun-cmd` ve `.step3-code` üzerine `min-width: 0; max-width: 100%;` eklendi.
   3. Merkezi `KALEOS/scripts/kweb_gate.py` (`KAPI-6`) güncellenerek yalnızca `scrollWidth` değil, üst düzey yerleşim kapsayıcılarının gerçek `getBoundingClientRect().right` sınırları da denetlenmeye başlandı.
 - **Ampirik Doğrulama:** `7/7 kweb_gate.py PASS`, `EMOJI_COUNT=0`, ve Headless Chromium CDP üzerinde tüm 8 rota (`#baslangic`, `#dogrulama`, `#katalog/yasalar`, `#katalog/malzemeler`, `#katalog/sabitler`, `#katalog/semboller`, `#mcp`, `#karne`) hem `390x900` mobil (`iw=390, sw=390, maxR=390, errs=0`) hem `1440x1000` masaüstünde (`errs=0`) doğrulandı.
+
+---
+
+## [2026-12-15] 3D WebGL2 Flow Görselleştirici — Windows WDDM/DWM Siyah Ekran (TDR) ve 60 FPS Bellek/GPU Kilitlenmesi
+- **Belirti:** `examples/uav_flow_naca2412.html` açıldığında Windows host ekranı tamamen karardı ve sistem kilitlendi.
+- **Kök Neden:** Tam ekran 60 FPS WebGL2 canvas üstünde `backdrop-filter: blur(10px)` (DWM/ANGLE her kare readback blur), `preserveDrawingBuffer: true`, `dpr=2`, `powerPreference: "high-performance"` ve `frame()` içinde ~168.000/sn geçici dizi tahsisi.
+- **Çözüm (`engine/flow_viz.py`):** `backdrop-filter` kaldırıldı; varsayılan **On-Demand Render (boşta 0% GPU)**, isteğe bağlı **25 FPS / 400 parçacık / tek interleaved VBO / 0 heap tahsisi**, `dpr=1`, `preserveDrawingBuffer: false`, `powerPreference: "default"` ve `pagehide`/`beforeunload` tam `gl.delete*` temizliği eklendi.
+- **Ampirik Doğrulama:** `uav_flow_naca2412.html` yeniden üretildi; `backdrop-filter` yokluğu ve `node --check` geçti (`WDDM_SAFE_3D_OK`).

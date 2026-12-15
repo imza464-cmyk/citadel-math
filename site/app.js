@@ -1226,7 +1226,17 @@ ${esc(cur.json)}</pre>
   // Navigation (View Transitions API), Theme & Event Bindings
   // =========================================================================
   const VALID_SECTIONS = new Set(["overview", "sandbox", "laws", "ontology", "codata", "materials", "mcp", "benchmarks"]);
-  let currentSection = "overview";
+  // Her bölümün kendi statik sayfası var (site/build_pages.py üretir). Ana sayfa = overview.
+  const SECTION_PATHS = {
+    overview: "", sandbox: "z7-boyut-analizi/", laws: "fizik-yasalari/", ontology: "z7-sembol-ontolojisi/",
+    codata: "nist-codata-sabitleri/", materials: "muhendislik-malzemeleri/", mcp: "kmath-mcp-sunucusu/", benchmarks: "performans-ve-indir/"
+  };
+  const appScriptEl = document.currentScript || document.querySelector('script[src*="app.js"]');
+  const SITE_BASE = appScriptEl && appScriptEl.src ? new URL("./", appScriptEl.src).href : window.location.href;
+  function sectionUrl(secName) {
+    return SITE_BASE + (SECTION_PATHS[secName] || "");
+  }
+  let currentSection = (document.body && document.body.dataset.sec) || "overview";
   const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function applySectionSwap(secName, pushHash) {
@@ -1244,7 +1254,8 @@ ${esc(cur.json)}</pre>
     if (secName === "materials") renderMaterials();
 
     if (pushHash && window.history && window.history.replaceState) {
-      try { window.history.replaceState(null, "", `#${secName}`); } catch (_) {}
+      // Gerçek, indekslenebilir URL'ye geç (ör. /citadel-math/fizik-yasalari/); eski #hash bağlantıları hâlâ çalışır.
+      try { window.history.replaceState(null, "", sectionUrl(secName)); } catch (_) {}
     }
     window.scrollTo({ top: 0, behavior: "auto" });
   }
@@ -1470,7 +1481,9 @@ ${esc(cur.json)}</pre>
   bindEvents();
 
   const initialHash = (window.location && window.location.hash || "").replace(/^#/, "");
-  if (VALID_SECTIONS.has(initialHash) && initialHash !== "overview") applySectionSwap(initialHash, false);
+  const pageSec = (document.body && document.body.dataset.sec) || "overview";
+  if (VALID_SECTIONS.has(initialHash) && initialHash !== pageSec) applySectionSwap(initialHash, false);
+  else if (pageSec !== "overview") applySectionSwap(pageSec, false);
 
   window.addEventListener("load", () => {
     $$("#lawsList .katex-slot").forEach((slot) => renderLatexNode(slot, slot.dataset.tex, slot.dataset.eq));

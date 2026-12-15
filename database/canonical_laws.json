@@ -17361,5 +17361,835 @@
         "min": 1.0
       }
     }
+  },
+  {
+    "id": "law_uav_actuator_disk_induced_velocity",
+    "name": "Multirotor Aktüatör Diski İdeal Askı (Hover) İndüklenmiş Hızı",
+    "domain": "uav_rotorcraft",
+    "regime": "incompressible_subsonic",
+    "latex": "v_{i,\\mathrm{hover}} = \\sqrt{\\frac{T_{\\mathrm{rotor}}}{2 \\rho A_{\\mathrm{disk}}}}",
+    "equation": "v_i_hover = (T_rotor / (2 * rho * A_disk))**0.5",
+    "target": "v_i_hover",
+    "inputs": [
+      "T_rotor",
+      "rho",
+      "A_disk"
+    ],
+    "dimensions": {
+      "v_i_hover": "velocity",
+      "T_rotor": "force",
+      "rho": "density",
+      "A_disk": "area"
+    },
+    "domain_bounds": {
+      "T_rotor": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Pozitif rotor itkisi"
+      },
+      "rho": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Hava yoğunluğu"
+      },
+      "A_disk": {
+        "min": 0.0001,
+        "min_inclusive": false,
+        "note": "Rotor süpürme alanı pi*R^2"
+      }
+    },
+    "description": "Rankine-Froude momentum teorisine göre askı (hover) halindeki bir multirotor/helikopter rotor diskinde oluşan ideal indüklenmiş hava hızı.",
+    "sources": [
+      "J. G. Leishman, Principles of Helicopter Aerodynamics, 2nd Ed., Cambridge Univ. Press, Ch. 2",
+      "NASA SP-3056 / NASA Glenn Rotorcraft Momentum Theory Technical Reference",
+      "G. J. Leishman & W. Johnson, Rotorcraft Aeromechanics, Cambridge Univ. Press, 2013"
+    ],
+    "reference_checks": [
+      {
+        "label": "10 N rotor itkisi, deniz seviyesi rho=1.225, A=0.10 m^2",
+        "inputs": {
+          "T_rotor": 10.0,
+          "rho": 1.225,
+          "A_disk": 0.1
+        },
+        "expected": 6.388765649999399,
+        "rel_tol": 1e-09,
+        "source": "Leishman Ch. 2 Eq. (2.11)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_ideal_hover_power",
+    "name": "Multirotor İdeal Askı (Hover) Gücü (Rankine-Froude)",
+    "domain": "uav_rotorcraft",
+    "regime": "incompressible_subsonic",
+    "latex": "P_{\\mathrm{hover,id}} = \\sqrt{\\frac{T_{\\mathrm{rotor}}^3}{2 \\rho A_{\\mathrm{disk}}}}",
+    "equation": "P_hover_ideal = (T_rotor**3 / (2 * rho * A_disk))**0.5",
+    "target": "P_hover_ideal",
+    "inputs": [
+      "T_rotor",
+      "rho",
+      "A_disk"
+    ],
+    "dimensions": {
+      "P_hover_ideal": "power",
+      "T_rotor": "force",
+      "rho": "density",
+      "A_disk": "area"
+    },
+    "domain_bounds": {
+      "T_rotor": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Pozitif rotor itkisi"
+      },
+      "rho": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Hava yoğunluğu"
+      },
+      "A_disk": {
+        "min": 0.0001,
+        "min_inclusive": false,
+        "note": "Rotor disk alanı"
+      }
+    },
+    "description": "Bir multirotor/drone rotorunun askıda (hover) kalabilmesi için termodinamik ve momentum korunumu açısından gereken mutlak asgari ideal aerodinamik güç.",
+    "sources": [
+      "J. G. Leishman, Principles of Helicopter Aerodynamics, 2nd Ed., Ch. 2",
+      "NASA Glenn Research Center — Momentum Theory of Rotors",
+      "W. Johnson, Helicopter Theory, Dover Publications, Ch. 2"
+    ],
+    "reference_checks": [
+      {
+        "label": "20 N itki, rho=1.225 kg/m^3, A_disk=0.20 m^2",
+        "inputs": {
+          "T_rotor": 20.0,
+          "rho": 1.225,
+          "A_disk": 0.2
+        },
+        "expected": 127.77531299998797,
+        "rel_tol": 1e-09,
+        "source": "Leishman Ch. 2 Eq. (2.15)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_rotor_disk_loading",
+    "name": "Multirotor / Helikopter Disk Yüklemesi (Disk Loading)",
+    "domain": "uav_rotorcraft",
+    "regime": "incompressible_subsonic",
+    "latex": "DL = \\frac{T_{\\mathrm{rotor}}}{A_{\\mathrm{disk}}}",
+    "equation": "DL_rotor = T_rotor / A_disk",
+    "target": "DL_rotor",
+    "inputs": [
+      "T_rotor",
+      "A_disk"
+    ],
+    "dimensions": {
+      "DL_rotor": "pressure",
+      "T_rotor": "force",
+      "A_disk": "area"
+    },
+    "domain_bounds": {
+      "T_rotor": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Pozitif itki"
+      },
+      "A_disk": {
+        "min": 0.0001,
+        "min_inclusive": false,
+        "note": "Pozitif disk alanı"
+      }
+    },
+    "description": "Birim rotor süpürme alanı başına düşen itki basıncı (N/m^2 = Pa); düşük disk yüklemesi daha yüksek askı verimi sağlar.",
+    "sources": [
+      "J. G. Leishman, Principles of Helicopter Aerodynamics, 2nd Ed., Ch. 2",
+      "NASA TM-2018-219966 — Urban Air Mobility & UAV Disk Loading Tradeoffs",
+      "R. Austin, Unmanned Aircraft Systems (UAVS), Wiley, 2010"
+    ],
+    "reference_checks": [
+      {
+        "label": "40 N toplam ağırlık, 0.25 m^2 disk alanı -> 160 Pa",
+        "inputs": {
+          "T_rotor": 40.0,
+          "A_disk": 0.25
+        },
+        "expected": 160.0,
+        "rel_tol": 1e-12,
+        "source": "Leishman Ch. 2"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_propeller_thrust",
+    "name": "İHA Pervane Boyutsuz İtki Denklemi (C_T)",
+    "domain": "uav_rotorcraft",
+    "regime": "incompressible_subsonic",
+    "latex": "T_{\\mathrm{prop}} = C_{T,\\mathrm{prop}} \\rho n_{\\mathrm{rps}}^2 D_{\\mathrm{prop}}^4",
+    "equation": "T_prop = C_T_prop * rho * n_rps**2 * D_prop**4",
+    "target": "T_prop",
+    "inputs": [
+      "C_T_prop",
+      "rho",
+      "n_rps",
+      "D_prop"
+    ],
+    "dimensions": {
+      "T_prop": "force",
+      "C_T_prop": "dimensionless",
+      "rho": "density",
+      "n_rps": "frequency",
+      "D_prop": "length"
+    },
+    "domain_bounds": {
+      "C_T_prop": {
+        "min": 0.0,
+        "max": 0.35,
+        "note": "Tipik UAV pervane C_T aralığı"
+      },
+      "rho": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Hava yoğunluğu"
+      },
+      "n_rps": {
+        "min": 0.1,
+        "min_inclusive": false,
+        "note": "Devir/saniye (RPM/60)"
+      },
+      "D_prop": {
+        "min": 0.02,
+        "min_inclusive": false,
+        "note": "Pervane çapı [m]"
+      }
+    },
+    "description": "UIUC ve NASA Glenn standartlarına göre dönme frekansı n (dev/s) ve çap D cinsinden pervane itki kuvveti.",
+    "sources": [
+      "UIUC Applied Aerodynamics Group — Small-Scale Propeller Database (M. Selig et al.)",
+      "NASA Glenn Research Center — Propeller Thrust & Power Coefficients",
+      "B. W. McCormick, Aerodynamics, Aeronautics, and Flight Mechanics, Wiley, 2nd Ed."
+    ],
+    "reference_checks": [
+      {
+        "label": "10 inç (0.254 m) drone pervanesi, 6000 RPM (100 rps), C_T=0.10",
+        "inputs": {
+          "C_T_prop": 0.1,
+          "rho": 1.225,
+          "n_rps": 100.0,
+          "D_prop": 0.254
+        },
+        "expected": 5.098834963600001,
+        "rel_tol": 1e-09,
+        "source": "UIUC Propeller Database Standard"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_propeller_power",
+    "name": "İHA Pervane Mekanik Şaft Gücü Denklemi (C_P)",
+    "domain": "uav_rotorcraft",
+    "regime": "incompressible_subsonic",
+    "latex": "P_{\\mathrm{prop}} = C_{P,\\mathrm{prop}} \\rho n_{\\mathrm{rps}}^3 D_{\\mathrm{prop}}^5",
+    "equation": "P_prop = C_P_prop * rho * n_rps**3 * D_prop**5",
+    "target": "P_prop",
+    "inputs": [
+      "C_P_prop",
+      "rho",
+      "n_rps",
+      "D_prop"
+    ],
+    "dimensions": {
+      "P_prop": "power",
+      "C_P_prop": "dimensionless",
+      "rho": "density",
+      "n_rps": "frequency",
+      "D_prop": "length"
+    },
+    "domain_bounds": {
+      "C_P_prop": {
+        "min": 0.0,
+        "max": 0.25,
+        "note": "Tipik UAV pervane C_P aralığı"
+      },
+      "rho": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Hava yoğunluğu"
+      },
+      "n_rps": {
+        "min": 0.1,
+        "min_inclusive": false,
+        "note": "Devir/saniye"
+      },
+      "D_prop": {
+        "min": 0.02,
+        "min_inclusive": false,
+        "note": "Pervane çapı [m]"
+      }
+    },
+    "description": "Bir İHA veya multirotor pervanesini belirli devirde (n) çevirmek için gereken mekanik şaft gücü.",
+    "sources": [
+      "UIUC Applied Aerodynamics Group — Propeller Performance Database",
+      "NASA Glenn Research Center — Propeller Analysis",
+      "J. D. Anderson, Aircraft Performance and Design, McGraw-Hill, Ch. 3"
+    ],
+    "reference_checks": [
+      {
+        "label": "10 inç pervane, 100 rps, C_P=0.045, rho=1.225",
+        "inputs": {
+          "C_P_prop": 0.045,
+          "rho": 1.225,
+          "n_rps": 100.0,
+          "D_prop": 0.254
+        },
+        "expected": 58.279683633948004,
+        "rel_tol": 1e-09,
+        "source": "UIUC & NASA Glenn Standard"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_propeller_advance_ratio",
+    "name": "Pervane İlerleme Oranı (Advance Ratio J)",
+    "domain": "uav_rotorcraft",
+    "regime": "incompressible_subsonic",
+    "latex": "J_{\\mathrm{prop}} = \\frac{v}{n_{\\mathrm{rps}} D_{\\mathrm{prop}}}",
+    "equation": "J_prop = v / (n_rps * D_prop)",
+    "target": "J_prop",
+    "inputs": [
+      "v",
+      "n_rps",
+      "D_prop"
+    ],
+    "dimensions": {
+      "J_prop": "dimensionless",
+      "v": "velocity",
+      "n_rps": "frequency",
+      "D_prop": "length"
+    },
+    "domain_bounds": {
+      "v": {
+        "min": 0.0,
+        "note": "Serbest akım hava hızı"
+      },
+      "n_rps": {
+        "min": 0.1,
+        "min_inclusive": false,
+        "note": "Devir/saniye"
+      },
+      "D_prop": {
+        "min": 0.02,
+        "min_inclusive": false,
+        "note": "Pervane çapı"
+      }
+    },
+    "description": "İHA ileri uçuş hızının pervane çevresel dönüş hızına boyutsuz oranı; pervane verimlilik haritasının temel parametresidir.",
+    "sources": [
+      "UIUC Propeller Database (J. B. Brandt & M. S. Selig, AIAA 2011)",
+      "NASA Glenn Research Center — Propeller Advance Ratio",
+      "MIT OpenCourseWare 16.01 — Unified Engineering: Propulsion"
+    ],
+    "reference_checks": [
+      {
+        "label": "v=20 m/s, n=120 rps, D=0.30 m -> J=0.5556",
+        "inputs": {
+          "v": 20.0,
+          "n_rps": 120.0,
+          "D_prop": 0.3
+        },
+        "expected": 0.5555555555555556,
+        "rel_tol": 1e-12,
+        "source": "MIT 16.01 / UIUC"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_stall_speed",
+    "name": "Sabit Kanatlı İHA Perdövites (Stall) Hızı",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "v_{\\mathrm{stall}} = \\sqrt{\\frac{2 W_{\\mathrm{uav}}}{\\rho S_{\\mathrm{wing}} C_{L,\\max}}}",
+    "equation": "v_stall = (2 * W_uav / (rho * S_wing * C_L_max))**0.5",
+    "target": "v_stall",
+    "inputs": [
+      "W_uav",
+      "rho",
+      "S_wing",
+      "C_L_max"
+    ],
+    "dimensions": {
+      "v_stall": "velocity",
+      "W_uav": "force",
+      "rho": "density",
+      "S_wing": "area",
+      "C_L_max": "dimensionless"
+    },
+    "domain_bounds": {
+      "W_uav": {
+        "min": 0.1,
+        "min_inclusive": false,
+        "note": "İHA ağırlığı [N]"
+      },
+      "rho": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Hava yoğunluğu"
+      },
+      "S_wing": {
+        "min": 0.005,
+        "min_inclusive": false,
+        "note": "Kanat referans alanı"
+      },
+      "C_L_max": {
+        "min": 0.4,
+        "max": 3.5,
+        "note": "Azami taşıma katsayısı"
+      }
+    },
+    "description": "Düzgün düz uçuşta kanadın ağırlığı taşıyabileceği en düşük hava hızı; kalkış/iniş zarfının alt sınırıdır.",
+    "sources": [
+      "J. D. Anderson, Introduction to Flight, 8th Ed., McGraw-Hill, Ch. 6",
+      "D. P. Raymer, Aircraft Design: A Conceptual Approach, 6th Ed., AIAA, Ch. 5",
+      "MIT OpenCourseWare 16.01 — Unified Engineering: Aerodynamics"
+    ],
+    "reference_checks": [
+      {
+        "label": "44.13 N İHA, rho=1.225, S=0.45 m^2, C_L_max=1.39",
+        "inputs": {
+          "W_uav": 44.13,
+          "rho": 1.225,
+          "S_wing": 0.45,
+          "C_L_max": 1.39
+        },
+        "expected": 10.73248425911918,
+        "rel_tol": 1e-09,
+        "source": "Anderson Ch. 6 Eq. (6.30)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_induced_drag_coeff",
+    "name": "3D Sonlu Kanat İndüklenmiş Sürükleme Katsayısı (Prandtl)",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "C_{Di} = \\frac{C_L^2}{\\pi e_{\\mathrm{oswald}} AR_{\\mathrm{wing}}}",
+    "equation": "C_Di = C_L**2 / (3.141592653589793 * e_oswald * AR_wing)",
+    "target": "C_Di",
+    "inputs": [
+      "C_L",
+      "e_oswald",
+      "AR_wing"
+    ],
+    "dimensions": {
+      "C_Di": "dimensionless",
+      "C_L": "dimensionless",
+      "e_oswald": "dimensionless",
+      "AR_wing": "dimensionless"
+    },
+    "domain_bounds": {
+      "e_oswald": {
+        "min": 0.4,
+        "max": 1.0,
+        "note": "Oswald verimlilik faktörü (eliptik üst sınır 1.0)"
+      },
+      "AR_wing": {
+        "min": 1.0,
+        "max": 40.0,
+        "note": "Kanat açıklık oranı b^2/S"
+      }
+    },
+    "description": "Sonlu kanat uç girdapları (wingtip vortices) nedeniyle oluşan 3D indüklenmiş sürükleme katsayısı.",
+    "sources": [
+      "J. D. Anderson, Fundamentals of Aerodynamics, 6th Ed., Ch. 5",
+      "D. P. Raymer, Aircraft Design: A Conceptual Approach, 6th Ed., Ch. 12",
+      "L. Prandtl, Applications of Modern Hydrodynamics to Aeronautics, NACA TR-116, 1921"
+    ],
+    "reference_checks": [
+      {
+        "label": "C_L=0.70, e=0.85, AR=8.0",
+        "inputs": {
+          "C_L": 0.7,
+          "e_oswald": 0.85,
+          "AR_wing": 8.0
+        },
+        "expected": 0.022937035916184914,
+        "rel_tol": 1e-10,
+        "source": "Anderson Ch. 5 Eq. (5.61)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_electric_breguet_range",
+    "name": "Elektrikli İHA Breguet Menzil Denklemi (Batarya)",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "R_{\\mathrm{uav}} = \\eta_{\\mathrm{prop}} \\frac{e_{\\mathrm{bat}}}{g_0} \\frac{m_{\\mathrm{bat}}}{m_{\\mathrm{uav}}} LD_{\\mathrm{ratio}}",
+    "equation": "R_uav = eta_prop * (e_bat / g_0) * (m_bat / m_uav) * LD_ratio",
+    "target": "R_uav",
+    "inputs": [
+      "eta_prop",
+      "e_bat",
+      "g_0",
+      "m_bat",
+      "m_uav",
+      "LD_ratio"
+    ],
+    "dimensions": {
+      "R_uav": "length",
+      "eta_prop": "dimensionless",
+      "e_bat": "specific_energy",
+      "g_0": "acceleration",
+      "m_bat": "mass",
+      "m_uav": "mass",
+      "LD_ratio": "dimensionless"
+    },
+    "domain_bounds": {
+      "eta_prop": {
+        "min": 0.1,
+        "max": 0.95,
+        "note": "Toplam itki verimi (motor*ESC*pervane)"
+      },
+      "e_bat": {
+        "min": 10000.0,
+        "max": 2000000.0,
+        "note": "Batarya özgül enerjisi [J/kg] (LiPo ~650 kJ/kg)"
+      },
+      "m_bat": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Batarya kütlesi [kg]"
+      },
+      "m_uav": {
+        "min": 0.05,
+        "min_inclusive": false,
+        "note": "Toplam İHA kütlesi [kg]"
+      },
+      "LD_ratio": {
+        "min": 1.0,
+        "max": 60.0,
+        "note": "Aerodinamik süzülme oranı L/D"
+      }
+    },
+    "description": "Sabit kütleli bataryalı elektrikli sabit kanatlı İHA için seyir menzili (Elektrikli Breguet denklemi).",
+    "sources": [
+      "M. Hepperle, Electric Flight — Potential and Limitations, DLR / NATO AVT-209, 2012",
+      "D. P. Raymer, Aircraft Design: A Conceptual Approach, 6th Ed., Electric Propulsion",
+      "J. Roskam, Airplane Aerodynamics and Performance, DARcorporation"
+    ],
+    "reference_checks": [
+      {
+        "label": "eta=0.70, Li-Ion 720 kJ/kg (200 Wh/kg), m_bat/m_uav=0.25, L/D=12",
+        "inputs": {
+          "eta_prop": 0.7,
+          "e_bat": 720000.0,
+          "g_0": 9.80665,
+          "m_bat": 1.125,
+          "m_uav": 4.5,
+          "LD_ratio": 12.0
+        },
+        "expected": 154181.09140226274,
+        "rel_tol": 1e-09,
+        "source": "Hepperle DLR 2012 Eq. (3)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_rate_of_climb",
+    "name": "İHA Tırmanma Oranı (Rate of Climb — Artı Güç)",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "ROC = \\frac{P_{\\mathrm{avail}} - P_{\\mathrm{req}}}{W_{\\mathrm{uav}}}",
+    "equation": "v_roc = (P_avail - P_req) / W_uav",
+    "target": "v_roc",
+    "inputs": [
+      "P_avail",
+      "P_req",
+      "W_uav"
+    ],
+    "dimensions": {
+      "v_roc": "velocity",
+      "P_avail": "power",
+      "P_req": "power",
+      "W_uav": "force"
+    },
+    "domain_bounds": {
+      "W_uav": {
+        "min": 0.1,
+        "min_inclusive": false,
+        "note": "İHA ağırlığı [N]"
+      }
+    },
+    "description": "Mevcut itki gücü ile gerekli aerodinamik sürükleme gücü arasındaki farkın ağırlığa bölünmesiyle elde edilen dikey tırmanma hızı.",
+    "sources": [
+      "J. D. Anderson, Aircraft Performance and Design, McGraw-Hill, Ch. 5",
+      "D. P. Raymer, Aircraft Design: A Conceptual Approach, 6th Ed., Ch. 17",
+      "NASA Glenn Research Center — Excess Power & Climb Rate"
+    ],
+    "reference_checks": [
+      {
+        "label": "P_avail=300 W, P_req=120 W, W=45 N -> ROC=4.0 m/s",
+        "inputs": {
+          "P_avail": 300.0,
+          "P_req": 120.0,
+          "W_uav": 45.0
+        },
+        "expected": 4.0,
+        "rel_tol": 1e-12,
+        "source": "Anderson Ch. 5"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_banked_turn_radius",
+    "name": "Koordineli Yatışlı Dönüş Yarıçapı (Yük Faktörü n)",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "R_{\\mathrm{turn}} = \\frac{v^2}{g_0 \\sqrt{n_{\\mathrm{load}}^2 - 1}}",
+    "equation": "R_turn = v**2 / (g_0 * (n_load**2 - 1)**0.5)",
+    "target": "R_turn",
+    "inputs": [
+      "v",
+      "g_0",
+      "n_load"
+    ],
+    "dimensions": {
+      "R_turn": "length",
+      "v": "velocity",
+      "g_0": "acceleration",
+      "n_load": "dimensionless"
+    },
+    "domain_bounds": {
+      "v": {
+        "min": 0.5,
+        "min_inclusive": false,
+        "note": "Gerçek hava hızı"
+      },
+      "n_load": {
+        "min": 1.01,
+        "max": 12.0,
+        "note": "Yük faktörü n=1/cos(phi)>1"
+      }
+    },
+    "description": "Sabit irtifada koordineli yatış (bank angle) yapan bir İHA'nın dönüş yarıçapı; otopilot rota planlaması (L1 kontrolcü) için temel sınırdır.",
+    "sources": [
+      "J. D. Anderson, Introduction to Flight, 8th Ed., Ch. 6",
+      "R. W. Beard & T. W. McLain, Small Unmanned Aircraft: Theory and Practice, Princeton Univ. Press, Ch. 9",
+      "FAA Pilot's Handbook of Aeronautical Knowledge (FAA-H-8083-25)"
+    ],
+    "reference_checks": [
+      {
+        "label": "v=20 m/s, n_load=2.0 (60 deg yatış)",
+        "inputs": {
+          "v": 20.0,
+          "g_0": 9.80665,
+          "n_load": 2.0
+        },
+        "expected": 23.549337202393307,
+        "rel_tol": 1e-09,
+        "source": "Anderson Ch. 6 Eq. (6.45)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_horizontal_tail_volume",
+    "name": "Yatay Kuyruk Hacim Katsayısı (V_H)",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "V_H = \\frac{S_{\\mathrm{htail}} l_{\\mathrm{tail}}}{S_{\\mathrm{wing}} c_{\\mathrm{mac}}}",
+    "equation": "V_H = (S_htail * l_tail) / (S_wing * c_mac)",
+    "target": "V_H",
+    "inputs": [
+      "S_htail",
+      "l_tail",
+      "S_wing",
+      "c_mac"
+    ],
+    "dimensions": {
+      "V_H": "dimensionless",
+      "S_htail": "area",
+      "l_tail": "length",
+      "S_wing": "area",
+      "c_mac": "length"
+    },
+    "domain_bounds": {
+      "S_htail": {
+        "min": 0.0001,
+        "min_inclusive": false,
+        "note": "Yatay stabilizatör alanı"
+      },
+      "l_tail": {
+        "min": 0.05,
+        "min_inclusive": false,
+        "note": "Kuyruk kolu uzunluğu"
+      },
+      "S_wing": {
+        "min": 0.005,
+        "min_inclusive": false,
+        "note": "Ana kanat alanı"
+      },
+      "c_mac": {
+        "min": 0.02,
+        "min_inclusive": false,
+        "note": "Ortalama aerodinamik veter"
+      }
+    },
+    "description": "Sabit kanatlı İHA'nın boylamsal (pitch) statik kararlılık ve kontrol otoritesi boyutsuz tasarım katsayısı (tipik İHA: 0.40–0.65).",
+    "sources": [
+      "D. P. Raymer, Aircraft Design: A Conceptual Approach, 6th Ed., Ch. 6",
+      "R. C. Nelson, Flight Stability and Automatic Control, 2nd Ed., McGraw-Hill, Ch. 2",
+      "M. Sadraey, Aircraft Design: A Systems Engineering Approach, Wiley, 2013"
+    ],
+    "reference_checks": [
+      {
+        "label": "S_htail=0.09, l_tail=0.65, S_wing=0.45, c_mac=0.25 -> V_H=0.52",
+        "inputs": {
+          "S_htail": 0.09,
+          "l_tail": 0.65,
+          "S_wing": 0.45,
+          "c_mac": 0.25
+        },
+        "expected": 0.5199999999999999,
+        "rel_tol": 1e-12,
+        "source": "Raymer Ch. 6 Eq. (6.2)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_vertical_tail_volume",
+    "name": "Dikey Kuyruk Hacim Katsayısı (V_V)",
+    "domain": "uav_fixed_wing",
+    "regime": "incompressible_subsonic",
+    "latex": "V_V = \\frac{S_{\\mathrm{vtail}} l_{\\mathrm{tail}}}{S_{\\mathrm{wing}} b_{\\mathrm{wing}}}",
+    "equation": "V_V = (S_vtail * l_tail) / (S_wing * b_wing)",
+    "target": "V_V",
+    "inputs": [
+      "S_vtail",
+      "l_tail",
+      "S_wing",
+      "b_wing"
+    ],
+    "dimensions": {
+      "V_V": "dimensionless",
+      "S_vtail": "area",
+      "l_tail": "length",
+      "S_wing": "area",
+      "b_wing": "length"
+    },
+    "domain_bounds": {
+      "S_vtail": {
+        "min": 0.0001,
+        "min_inclusive": false,
+        "note": "Dikey stabilizatör alanı"
+      },
+      "l_tail": {
+        "min": 0.05,
+        "min_inclusive": false,
+        "note": "Kuyruk kolu uzunluğu"
+      },
+      "S_wing": {
+        "min": 0.005,
+        "min_inclusive": false,
+        "note": "Ana kanat alanı"
+      },
+      "b_wing": {
+        "min": 0.1,
+        "min_inclusive": false,
+        "note": "Kanat açıklığı"
+      }
+    },
+    "description": "Sabit kanatlı İHA'nın yön (yaw) statik kararlılık ve rüzgar gülü (weathercock) moment katsayısı (tipik İHA: 0.03–0.05).",
+    "sources": [
+      "D. P. Raymer, Aircraft Design: A Conceptual Approach, 6th Ed., Ch. 6",
+      "R. C. Nelson, Flight Stability and Automatic Control, 2nd Ed., Ch. 2",
+      "J. Roskam, Airplane Design Part II, DARcorporation"
+    ],
+    "reference_checks": [
+      {
+        "label": "S_vtail=0.0405, l_tail=0.65, S_wing=0.45, b_wing=1.80 -> V_V=0.0325",
+        "inputs": {
+          "S_vtail": 0.0405,
+          "l_tail": 0.65,
+          "S_wing": 0.45,
+          "b_wing": 1.8
+        },
+        "expected": 0.0325,
+        "rel_tol": 1e-12,
+        "source": "Raymer Ch. 6 Eq. (6.3)"
+      }
+    ]
+  },
+  {
+    "id": "law_uav_friis_received_power",
+    "name": "İHA RF Telemetri & Video Linki Friis Alınan Güç Denklemi",
+    "domain": "uav_avionics",
+    "regime": "far_field_em",
+    "latex": "P_{\\mathrm{rx}} = P_{\\mathrm{tx}} G_{\\mathrm{tx}} G_{\\mathrm{rx}} \\left(\\frac{\\lambda_{\\mathrm{rf}}}{4 \\pi d_{\\mathrm{link}}}\\right)^2",
+    "equation": "P_rx = P_tx * G_tx * G_rx * (lambda_rf / (4 * 3.141592653589793 * d_link))**2",
+    "target": "P_rx",
+    "inputs": [
+      "P_tx",
+      "G_tx",
+      "G_rx",
+      "lambda_rf",
+      "d_link"
+    ],
+    "dimensions": {
+      "P_rx": "power",
+      "P_tx": "power",
+      "G_tx": "dimensionless",
+      "G_rx": "dimensionless",
+      "lambda_rf": "length",
+      "d_link": "length"
+    },
+    "domain_bounds": {
+      "P_tx": {
+        "min": 1e-06,
+        "min_inclusive": false,
+        "note": "Verici RF gücü [W]"
+      },
+      "G_tx": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Doğrusal verici anten kazancı"
+      },
+      "G_rx": {
+        "min": 0.01,
+        "min_inclusive": false,
+        "note": "Doğrusal alıcı anten kazancı"
+      },
+      "lambda_rf": {
+        "min": 0.0001,
+        "min_inclusive": false,
+        "note": "Taşıyıcı dalga boyu c/f [m]"
+      },
+      "d_link": {
+        "min": 1.0,
+        "min_inclusive": false,
+        "note": "Görüş hattı uzak alan mesafesi [m]"
+      }
+    },
+    "description": "Görüş hattı (LOS) uzak alan koşullarında İHA yer istasyonu ile hava aracı arasındaki RF telemetri/video link bütçesi alınan güç denklemi.",
+    "sources": [
+      "H. T. Friis, A Note on a Simple Transmission Formula, Proc. IRE, Vol. 34, pp. 254-256, 1946",
+      "C. A. Balanis, Antenna Theory: Analysis and Design, 4th Ed., Wiley, Ch. 2",
+      "IEEE Std 145-2013 — Standard for Definitions of Terms for Antennas"
+    ],
+    "reference_checks": [
+      {
+        "label": "1 W verici, 2.4 GHz (lambda=0.125 m), G_tx=2, G_rx=4, d=5000 m",
+        "inputs": {
+          "P_tx": 1.0,
+          "G_tx": 2.0,
+          "G_rx": 4.0,
+          "lambda_rf": 0.125,
+          "d_link": 5000.0
+        },
+        "expected": 3.1662869888230554e-11,
+        "rel_tol": 1e-09,
+        "source": "Friis 1946 / Balanis Ch. 2"
+      }
+    ]
   }
 ]

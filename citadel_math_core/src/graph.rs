@@ -815,7 +815,7 @@ mod tests {
     #[test]
     fn test_hypergraph_loads_367_laws_and_synthesizes_kinematic_chain() {
         let mut kg = KnowledgeGraph::new();
-        assert_eq!(kg.law_order.len(), 367);
+        assert_eq!(kg.law_order.len(), 381);
         kg.register_algebraic_inversions();
         let inputs: HashSet<&str> = ["F", "m", "t"].into_iter().collect();
         let results = kg.synthesize_formulas(&inputs, "E_k", 3);

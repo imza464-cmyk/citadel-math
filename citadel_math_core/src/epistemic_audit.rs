@@ -682,6 +682,13 @@ fn category_envelope(category: &str) -> Option<AshbyEnvelope> {
             t_max_k: (600.0, 1600.0),
             k_wmk: (0.005, 0.2),
         }),
+        "uav_airframe" => Some(AshbyEnvelope {
+            rho: (25.0, 2200.0),
+            e_gpa: (0.015, 200.0),
+            ys_mpa: (0.15, 2000.0),
+            t_max_k: (340.0, 520.0),
+            k_wmk: (0.02, 10.0),
+        }),
         _ => None,
     }
 }
@@ -806,7 +813,7 @@ mod tests {
         assert!(rep.jacobian_partials_checked >= 1000);
         assert_eq!(rep.cross_law_closures_checked, 25);
         assert_eq!(rep.asymptotic_and_monotonicity_checked, 28);
-        assert_eq!(rep.materials_ashby_checked, 80);
+        assert_eq!(rep.materials_ashby_checked, 88);
     }
 
     #[test]

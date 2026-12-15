@@ -19,6 +19,11 @@ pub mod codegen;
 pub mod astrodynamics;
 pub mod cad;
 pub mod epistemic_audit;
+pub mod flow;
+pub mod cfd3d;
+pub mod panel_bl;
+pub mod propulsion;
+pub mod vlm3d;
 
 pub use dimensions::{Dimension, ScaledUnit, check_dimensional_consistency};
 pub use constants::PhysicalConstants;
@@ -46,6 +51,14 @@ pub use cad::{
     BeamEngineeringReport, BoundingBox2D, CadDocument, CadEntity, CadUnit, Point2D,
     SectionProperties, SectionSign,
 };
+pub use flow::{
+    FlowConfig, FlowHistorySample, FlowSimulationResult, LbmFlowSolver, MissionTimePoint,
+    Naca4Airfoil, SpanwiseStation, UavEngineeringReport,
+};
+pub use cfd3d::{Cfd3DConfig, Cfd3DResult, Cfd3DSlice, Cfd3DSolver};
+pub use panel_bl::{PanelBlResult, PanelBlSolver};
+pub use propulsion::{PropOperatingPoint, PropulsionConfig, PropulsionReport, PropulsionSolver};
+pub use vlm3d::{TrefftzWakeSlice, Vlm3DConfig, Vlm3DReport, Vlm3DSolver, VortexStreamline3D};
 
 #[cfg(test)]
 mod tests {

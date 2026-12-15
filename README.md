@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/imza464-cmyk/citadel-math?color=0ea5e9)](https://github.com/imza464-cmyk/citadel-math/releases)
 [![License: AGPL-3.0 | Commercial](https://img.shields.io/badge/License-AGPL--3.0_%7C_Commercial-blue.svg)](./LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-forbid%28unsafe__code%29-orange.svg)](./citadel_math_core/src/lib.rs)
-[![MCP Server](https://img.shields.io/badge/MCP-15_Deterministic_Tools-10b981.svg)](./kmath_mcp.py)
+[![MCP Server](https://img.shields.io/badge/MCP-16_Deterministic_Tools-10b981.svg)](./kmath_mcp.py)
 [![M8ven Score](https://m8ven.ai/badge/mcp/imza464-cmyk-citadel-math-z9zqty?v=d4e0a271a356e8b6df046d192dc14470)](https://m8ven.ai/mcp/imza464-cmyk-citadel-math-z9zqty?s=readme)
 
 **$\mathbb{Z}^7$ Dimensional Analysis Shield, Checked-`i64` Algebraic Equivalence Checker, and Interval/Physics Verification Engine (Pure-Rust Core + Python/SymPy MCP Server).**  
@@ -23,7 +23,7 @@
 | **1000× SI Scale Bug** (`kN` vs `kg·m/s²`) | *"Dimensions match — both are force!"* (silent 1000× Mars-Climate-Orbiter bug) | Flags `DIMENSIONALLY_HOMOGENEOUS_BUT_UNIT_SCALE_MISMATCH` (`scale_ratio: 1000.0`) |
 | **Dropped Singularity** (`(x²-1)/(x-1) == x+1`) | *"Yes, identically equal."* (panics / divides by zero at `x = 1`) | Rejects unconditional equality; emits required domain guard **`x != 1`** |
 | **Floating-Point Drift** (`P·r/t` tolerances & `1000^(2+5e-13)`) | Returns a single optimistic `f64` midpoint that hides rounding & worst-case margins | Returns IEEE 1788-2015 outward-rounded enclosure (`0/1-ULP` tightest, verified by **25,000+ exact `BigInt` dyadic** + **80-digit `Decimal`** oracles) |
-| **Dimensionless Factor Bug** (`4·f_darcy·L/D` vs `f_darcy·L/D`) | Passes dimensional checks (since `4` is dimensionless) and leaks a 400% error | Blocked by **367/367 golden numerical anchors**, **1,031 `Dual64` Jacobian checks**, and **25 cross-law closures** |
+| **Dimensionless Factor Bug** (`4·f_darcy·L/D` vs `f_darcy·L/D`) | Passes dimensional checks (since `4` is dimensionless) and leaks a 400% error | Blocked by **381/381 golden numerical anchors**, **1,082 `Dual64` Jacobian checks**, and **25 cross-law closures** |
 | **Prompt Injection via Math Input** (`__import__('os')...`) | `sympy.sympify()` executes arbitrary Python via `eval()` | Zero-`eval` AST whitelist blocks **11/11** RCE vectors (`0` `eval()` / `sympify()` calls) |
 
 ---
@@ -39,7 +39,7 @@ Büyük Dil Modelleri (LLM) formül türetirken sıklıkla birim hatası yapar, 
 flowchart LR
     LLM["LLM / MCP Client (Claude, Cursor, Windsurf)"] -->|"JSON-RPC (stdio)"| MCP["kmath_mcp.py (Python + Zero-Eval AST Guard)"]
     MCP -->|"Subprocess (shell=False)"| RUST["citadel_math_core (Pure Rust, forbid unsafe)"]
-    MCP -->|"Read-only SSOT"| DB["database/ & data/ (367 Laws, 618 Symbols, 80 Materials, CODATA 2022)"]
+    MCP -->|"Read-only SSOT"| DB["database/ & data/ (381 Laws, 658 Symbols, 88 Materials, CODATA 2022)"]
     RUST -->|"Verified Bounds & Proofs"| VERDICT["Deterministic JSON Verdict"]
     MCP --> VERDICT
 ```
@@ -53,13 +53,37 @@ Citadel-Math is positioned as an **offline, deterministic physics, unit, and int
 | Target Group / Hedef Kitle | Problem It Solves / Çözdüğü Gerçek Sorun | Core Tools / Öne Çıkan Araçlar |
 | :--- | :--- | :--- |
 | **1. AI Agent & Engineering Copilot Teams**<br>*Yapay Zekâ Ajanı & Mühendislik Copilot Ekipleri* | Stops LLMs (Claude, Cursor, Windsurf, internal agents) from silently leaking unit scale bugs (`kN` vs `N`), dropped singularities (`x != 1`), wrong physical regimes (`v > 0.1c`), or floating-point drift into generated code (~5 ms local check). | `kmath_dimension_check`, `kmath_prove_identity`, `kmath_interval_eval`, `kmath_regime_check`, `kmath_physical_bounds_check` |
-| **2. Aerospace, Defense, NewSpace & Student Rocket/UAV Teams**<br>*Havacılık, Savunma & Öğrenci Roket/İHA Takımları (TEKNOFEST / USLI)* | Runs Phase-A conceptual screening in milliseconds before opening heavy FEA/CFD suites: alloy selection, cylindrical shell buckling (NASA SP-8007), ablative PICA-X TPS sizing, RK4 ascent & Pareto trade studies. | `kmath_materials`, `kmath_stress_check`, `kmath_simulate_trajectory`, `kmath_inverse_design`, `kmath_pareto_front` |
+| **2. Aerospace, Defense, NewSpace & Student Rocket/UAV Teams**<br>*Havacılık, Savunma & Öğrenci Roket/İHA Takımları (TEKNOFEST / USLI)* | Runs Phase-A conceptual screening in milliseconds/seconds before opening heavy FEA/CFD suites: fixed-wing UAV aerodynamics (XFOIL-grade Panel+BL, 3D VLM + tip vortices, QPROP BEMT propulsion, 2D/3D LBM, STL/VTK), alloy/CFRP spar sizing, SP-8007 buckling, RK4 ascent & Pareto trades. | `kmath_flow_sim`, `kmath_materials`, `kmath_stress_check`, `kmath_simulate_trajectory`, `kmath_inverse_design`, `kmath_pareto_front` |
 | **3. Embedded, Robotics & Autonomous Systems Engineers (Rust/C++)**<br>*Gömülü Sistem, Robotik & Otonom Araç Mühendisleri* | Computes mathematically guaranteed worst-case bounds over sensor/manufacturing tolerances (IEEE 1788-2015 outward-rounded intervals) and generates domain-guarded, zero-panic (`#![forbid(unsafe_code)]`) Rust functions. | `kmath_interval_eval`, `kmath_synthesize`, `kmath_solve_for`, `kmath_constant` |
 | **4. Physics / Engineering Researchers & Experimental Labs**<br>*Akademisyenler & Deneysel Araştırma Laboratuvarları* | Derives exact dimensionless similarity groups ($\Pi$-groups like Reynolds, Froude, Taylor-Sedov) from raw variables over exact $\mathbb{Z}^7$ integer nullspace, calibrates scaling constants from lab samples, and extracts exact Pareto knees. | `kmath_buckingham_pi`, `kmath_pareto_front`, `kmath_dimension_check`, `kmath_constant` |
 | **5. Air-Gapped & Regulated Enterprises**<br>*Gizlilik Zorunlu / İnternetsiz (Air-Gapped) Kurumlar* | Defense, aerospace, automotive, and energy organizations that cannot send proprietary formulas or designs to cloud solvers (Wolfram/cloud MATLAB). Runs 100% locally inside `--network=none --read-only` Docker with dual **AGPL-3.0 / Commercial** licensing. | Full 15-tool offline Docker / GHCR container (`kmath_audit` 33 gates) |
 
 > **Honest Boundary — Who It Is NOT For / Kimler İçin Değildir?**  
 > Citadel-Math is **not** a replacement for certified 3D FEA/CFD production sign-off tools (`ANSYS`, `Abaqus`, `OpenFOAM`, `GMAT`) or interactive formal theorem provers (`Lean 4`, `Coq`, `Mathematica`). It is the fast, deterministic **pre-screening filter and AI safety guardrail** that sits *in front* of them.
+
+---
+
+## 3D UAV Aerodynamics, Volumetric CFD & Live Studio (`kmath flow` / `kmath_flow_sim`)
+
+![Citadel-Math 3D UAV Aero Studio](./docs/uav_3d_aero_preview.png)
+
+A Pure-Rust (`#![forbid(unsafe_code)]`) multi-fidelity fixed-wing UAV conceptual design & 3D post-processing suite backed by $\mathbb{Z}^7$ dimensional audits and the 88-material SSOT database (`~4.3 s` full run on CPU):
+
+- **Multi-Fidelity Physics Core:**
+  - **XFOIL-Grade 2D Panel+BL (`panel_bl.rs`):** 72-panel Hess-Smith + Kutta + Thwaites laminar BL + Michel/LSB transition + Head turbulent BL + Squire-Young viscous drag (`C_L`, `C_D`, `C_m`, `x_tr`, LSB detection, `-Cp(x/c)`).
+  - **3D Coupled VLM + Biot-Savart Vortices (`vlm3d.rs`):** 48-panel swept/dihedral/tapered wing + horizontal tail (`C_Lα`, `C_mα`, `C_lβ`, VLM Static Margin), 14 RK2 3D helical wingtip vortex & downwash ribbons, and 48×28 Trefftz cross-flow wake plane (`ω_x`).
+  - **eCalc / QPROP-Grade Propulsion (`propulsion.rs`):** BLDC motor + 12-station Glauert BEMT propeller + LiPo torque-equilibrium solver (static full-throttle TWR, cruise throttle %, RPM, tip Mach, total efficiency).
+  - **15-Mode Prandtl Lifting-Line + 72-Step Time-Dependent Mission + Hardware Audit (`flow.rs`):** Taper, washout, tip-stall detection, SSOT wing spar sizing (`δ_tip`, mass, SF), 6S LiPo loaded voltage sag, motor thermal curve, ESC/servo/modal 1P-BPF/Fresnel 60% RF fade margin.
+  - **2D + 3D Volumetric TRT-LBM (`flow.rs`, `cfd3d.rs`):** 2D D2Q9 (`220×84`) + 3D D3Q19 (`72×32×56 = 129,024` voxels, `Λ=1/4` TRT + Smagorinsky LES, `<0.5%` mass conservation error, Hunt Q-Criterion vortex cores).
+- **3 Input & Export Interfaces (Zero Extra Dependencies):**
+  - **AI / MCP:** `kmath_flow_sim(...)` (16th MCP tool — returns structured engineering JSON + paths to generated `.html`, `.stl`, `.vtk`, `_3d.vtk`).
+  - **Live Local 3D Browser Studio:** `python kmath.py flow --serve` (`127.0.0.1:8765`, WebGL2 on-demand render at **0% idle GPU**, interactive `Tasarım` form + presets + live 3D hover probe + `.STL` / `_3D.VTK` download).
+  - **CLI & CAD/ParaView Export:** `python kmath.py flow --airfoil 2412 --aoa 6 --velocity 20 --span 1.8 --chord 0.25 --mass 4.5` (add `--no-cfd3d` for `~1 s` fast mode) → watertight 3D wing `.stl` (`2,754` triangles) + ParaView 2D `.vtk` & 3D volume `_3d.vtk`.
+
+> **Honest Physical Boundaries of `kmath flow` / Dürüst Fiziksel Sınırlar:**  
+> 1. **Parametric NACA 4-Digit Fixed-Wing Only:** Does not import arbitrary external `.step`/`.stl` airframe meshes, flying wings, or full multirotor body aerodynamics.  
+> 2. **Not a High-Re Certified 3D RANS Solver:** The built-in 3D `D3Q19` grid (`72×32×56`, `Re_3D ≈ 31`) resolves macro 3D wake & Q-criterion vortex structures in ~4 seconds on CPU; high-Reynolds boundary-layer drag (`Re ~ 3×10⁵`) relies on the coupled XFOIL Panel+BL and 3D VLM solvers, not full 3D turbulent RANS (use OpenFOAM/SU2/ANSYS for certification).  
+> 3. **No 6-DoF Autopilot / Wind-Gust Control Loop:** Provides static/quasi-dynamic stability derivatives and 72-step mission energy integration, not closed-loop PX4/ArduPilot SITL flight control.
 
 ---
 
@@ -231,7 +255,7 @@ Measured live on **Windows 11 x86_64** (Python 3.14, `OPENBLAS_NUM_THREADS=1`, r
 ├── pyproject.toml                  # PEP 621 / Hatchling package (`kmath-mcp` + `kmath` CLI, bundled SSOT)
 ├── SECURITY.md                     # Threat model, zero-eval parser policy & vulnerability disclosure
 ├── kmath.py                        # Verification cockpit CLI (13 Python SSOT + 20 Rust audit gates)
-├── kmath_mcp.py                    # 15-Tool Model Context Protocol (MCP) Server (zero-eval AST input parser)
+├── kmath_mcp.py                    # 16-Tool Model Context Protocol (MCP) Server (zero-eval AST input parser)
 ├── mcp_config.example.json         # Portable local MCP client configuration example
 ├── examples/
 │   ├── quickstart_all_15_tools.py  # Runnable showcase invoking all 15 deterministic MCP tools
@@ -251,27 +275,32 @@ Measured live on **Windows 11 x86_64** (Python 3.14, `OPENBLAS_NUM_THREADS=1`, r
 │       ├── dimensions.rs           # Z^7 SI Dimensional Shield & ScaledUnit converter
 │       ├── buckingham.rs           # Exact rational/integer Z^7 nullspace Buckingham-Pi discovery
 │       ├── pareto.rs               # Exact Skyline & NSGA-II multi-objective Pareto optimizer
-│       ├── graph.rs                # SSOT canonical hypergraph (367 laws, 37 domains, 7/7 SI axes)
+│       ├── graph.rs                # SSOT canonical hypergraph (381 laws, 40 domains, 7/7 SI axes)
 │       ├── simulator.rs            # RK4 & adaptive Dormand-Prince RK4(5) integrator + USSA-1976 model
 │       ├── astrodynamics.rs        # WGS84 J2 orbital precession & universal-variable Lambert solver
-│       ├── materials.rs            # 80 aerospace/civil/elastomer/magnetic/biomedical/ceramic/TPS materials, SP-8007
+│       ├── materials.rs            # 88 aerospace/UAV/civil/elastomer/magnetic/biomedical/ceramic/TPS materials, SP-8007
 │       ├── cad.rs                  # 2D parametric CAD, Steiner/moment of inertia, Euler buckling & DXF/SVG
 │       ├── designer.rs             # Closed-loop parametric preliminary sizing engine
 │       ├── codegen.rs              # Verified zero-panic Result<f64, &'static str> Rust function generator
-│       ├── epistemic_audit.rs      # 4-layer epistemic shield (367/367 anchors & ≥3 sources, 1031 Dual64 partials, 25 closures, 17-cat Ashby)
+│       ├── epistemic_audit.rs      # 4-layer epistemic shield (381/381 anchors & ≥3 sources, 1082 Dual64 partials, 25 closures, 17-cat Ashby)
+│       ├── flow.rs                 # 2D D2Q9 TRT-LBM + 15-mode Lifting-Line + 72-step mission + STL/VTK UAV suite
+│       ├── cfd3d.rs                # 3D D3Q19 TRT-LBM + Smagorinsky LES volumetric UAV CFD + Q-Criterion + 3D VTK
+│       ├── panel_bl.rs             # XFOIL-grade 72-panel Hess-Smith + Thwaites/Michel/Head BL + LSB + Squire-Young
+│       ├── propulsion.rs           # eCalc/QPROP-grade BLDC + 12-station Glauert BEMT propeller equilibrium solver
+│       ├── vlm3d.rs                # XFLR5/AVL-grade 48-panel 3D VLM + Biot-Savart wingtip vortices + Trefftz wake
 │       └── physical_bounds.rs      # Thermodynamics 1st/2nd law (Carnot), v < c causality & momentum pruning
-├── engine/                         # Python symbolic AST, SymPy parity, harvester, RK4 & knowledge graph
+├── engine/                         # Python symbolic AST, SymPy parity, 3D WebGL2 studio (flow_viz.py), RK4 & graph
 ├── database/
-│   ├── canonical_laws.json         # 367 verified laws across 37 domains (100% golden-anchored, ≥3 sources each)
-│   ├── ONTOLOGY.json               # 618 unique SI symbol-dimension definitions across all 7 SI base axes (M,L,T,I,Θ,N,J)
-│   └── materials.json              # 80 certified engineering, civil, elastomer, magnetic, biomedical, ceramic & TPS materials (≥3 sources each)
+│   ├── canonical_laws.json         # 381 verified laws across 40 domains (100% golden-anchored, ≥3 sources each)
+│   ├── ONTOLOGY.json               # 658 unique SI symbol-dimension definitions across all 7 SI base axes (M,L,T,I,Θ,N,J)
+│   └── materials.json              # 88 certified engineering, UAV airframe, civil, elastomer, biomedical, ceramic & TPS materials (≥3 sources each)
 └── data/
     └── nist_constants.json         # NIST CODATA 2022 fundamental constants
 ```
 
 ---
 
-## 15 Deterministic MCP Tools (`kmath_mcp.py`)
+## 16 Deterministic MCP Tools (`kmath_mcp.py`)
 
 | Tool | Function |
 | :--- | :--- |
@@ -280,7 +309,7 @@ Measured live on **Windows 11 x86_64** (Python 3.14, `OPENBLAS_NUM_THREADS=1`, r
 | `kmath_prove_identity` | Proves polynomial/rational algebraic equivalence (`GuardedPoly`) with domain guards & overflow rejection. |
 | `kmath_interval_eval` | Evaluates expressions using IEEE 1788-2015 outward-rounded `Interval64` + `Dual64` sensitivity. |
 | `kmath_constant` | Fetches NIST CODATA 2022 fundamental constants and exact SI definitions. |
-| `kmath_materials` | Queries and ranks 80 aerospace, civil, elastomer, electrical/magnetic, biomedical, ceramic, optical, polymer, UHTC, and TPS materials. |
+| `kmath_materials` | Queries and ranks 88 aerospace, UAV airframe, civil, elastomer, electrical/magnetic, biomedical, ceramic, optical, polymer, UHTC, and TPS materials. |
 | `kmath_stress_check` | Checks cylindrical shell Von Mises stress, NASA SP-8007 buckling, and aerothermal TPS limits. |
 | `kmath_simulate_trajectory` | Runs 4th-order Runge-Kutta (RK4) trajectory integration with USSA-1976 7-layer atmosphere. |
 | `kmath_solve_for` | Symbolically solves canonical equations with automated SymPy/AST validation. |
@@ -290,6 +319,7 @@ Measured live on **Windows 11 x86_64** (Python 3.14, `OPENBLAS_NUM_THREADS=1`, r
 | `kmath_regime_check` | Validates variable compatibility across 18 physical validity regimes (`Mach`, relativistic, etc.). |
 | `kmath_buckingham_pi` | Computes exact integer $\mathbb{Z}^7$ nullspace dimensionless $\Pi$-groups. |
 | `kmath_pareto_front` | Computes exact Pareto Skyline (`Rank 0`), NSGA-II crowding distances, and Utopia knee points. |
+| `kmath_flow_sim` | Runs the Pure-Rust multi-fidelity UAV suite (XFOIL Panel+BL, 3D VLM + tip vortices, QPROP BEMT, 2D/3D D3Q19 LBM) and exports 3D HTML, `.stl`, and `.vtk`/`_3d.vtk`. |
 
 ---
 
@@ -322,10 +352,12 @@ If you connect `kmath-mcp` without building Rust or configuring a pre-built rele
 ## CLI Usage / Komut Satırı Kullanımı
 
 ```bash
-kmath audit                   # Run 10-gate Python + SSOT engineering audit (or: python kmath.py audit)
-kmath rust audit              # Run 16-gate pure-Rust proof & simulation audit
+kmath audit                   # Run 13-gate Python + SSOT engineering audit (or: python kmath.py audit)
+kmath rust audit              # Run 20-gate pure-Rust proof & simulation audit
+kmath flow                    # Run multi-fidelity 2D/3D UAV CFD + XFOIL + VLM + QPROP + STL/VTK/HTML
+kmath flow --serve            # Launch live 127.0.0.1:8765 3D WebGL2 UAV Design Studio (0% idle GPU)
 kmath simulate compare        # Compare Chemical vs. Beamed Laser vs. Kinetic launch trajectories
-kmath materials               # Rank aerospace/TPS materials by breaking length & strength
+kmath materials               # Rank aerospace/UAV/TPS materials by breaking length & strength
 kmath stress                  # Check cylindrical shell stress & heat flux limits
 kmath stats                   # Show ontology & canonical law metrics
 ```
@@ -338,6 +370,7 @@ kmath stats                   # Show ontology & canonical law metrics
 - **Algebraic Equivalence Checker (`PolyZ` / `MultiPolyZ`):** Checks polynomial and guarded rational equivalence under overflow-checked `i64` arithmetic (`GuardedPoly`); it is not a general theorem prover like Lean/Coq or an arbitrary-precision Gröbner basis solver over $\mathbb{C}$.
 - **Astrodynamics & Trajectory (`RK4` / `RK4(5)`):** Models 2D point-mass trajectories, 7-layer USSA-1976 hydrostatic atmosphere, and secular WGS84 $J_2$ drift / two-body Lambert transfer; it does not model 6-DoF rigid-body aerodynamics or full $N$-body JPL ephemerides.
 - **Structural & Thermal Sizing (`NASA SP-8007` & `Sutton-Graves`):** Cylindrical shell stress and ablative TPS margins provide Phase-A conceptual pre-sizing filters, not flight-certification 3D finite-element analysis.
+- **UAV Flow & 3D LBM Suite (`flow.rs`, `cfd3d.rs`, `panel_bl.rs`, `vlm3d.rs`, `propulsion.rs`):** Designed for conceptual fixed-wing NACA 4-digit UAV sizing and 3D post-processing; does not import arbitrary external CAD/STEP geometry, does not replace high-Reynolds 3D RANS certification CFD (`OpenFOAM`/`ANSYS`), and does not run closed-loop 6-DoF autopilot SITL.
 
 ---
 

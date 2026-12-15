@@ -738,6 +738,266 @@ def cmd_audit() -> bool:
         print("=" * 70)
         return False
 
+def _execute_flow_solve(rust_bin: str, params: dict, out_prefix: str, live_mode: bool = False) -> Tuple[int, str, float, dict]:
+    """Rust citadel_math_core flow çözücüsünü güvenli argv listesiyle çalıştırır ve 3B HTML + CAD çıktısı üretir."""
+    import re
+    import time
+    from engine.flow_viz import render_flow_html
+
+    af = re.sub(r"^naca", "", str(params.get("airfoil", "2412")).strip(), flags=re.IGNORECASE).strip()
+    if not re.fullmatch(r"\d{4}", af):
+        return 2, f"Geçersiz 4-haneli NACA kodu: '{af}'", 0.0, {}
+    spar_mat = str(params.get("spar_material", "mat_toray_t300_epoxy_cfrp")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,64}", spar_mat):
+        return 2, f"Geçersiz spar_material ID: '{spar_mat}'", 0.0, {}
+
+    aoa = max(-20.0, min(20.0, float(params.get("aoa", 6.0))))
+    velocity = max(2.0, min(95.0, float(params.get("velocity", 20.0))))
+    chord = max(0.03, min(5.0, float(params.get("chord", 0.25))))
+    span = max(0.2, min(40.0, float(params.get("span", 1.8))))
+    altitude = max(0.0, min(15000.0, float(params.get("altitude", 500.0))))
+    nx = max(80, min(320, int(params.get("nx", 220))))
+    ny = max(40, min(140, int(params.get("ny", 84))))
+    steps = max(300, min(3000, int(params.get("steps", 1200))))
+    mass = max(0.1, min(5000.0, float(params.get("mass", 4.5))))
+    battery_wh = max(10.0, min(50000.0, float(params.get("battery_wh", 222.0))))
+    prop_eta = max(0.20, min(0.95, float(params.get("prop_eta", 0.70))))
+    load_factor = max(1.0, min(15.0, float(params.get("load_factor", 3.8))))
+    taper = max(0.35, min(1.0, float(params.get("taper", 0.75))))
+    washout = max(-10.0, min(6.0, float(params.get("washout", -2.0))))
+    cfd3d = bool(params.get("cfd3d", True))
+    cfd3d_steps = max(60, min(300, int(params.get("cfd3d_steps", 150))))
+
+    os.makedirs(os.path.dirname(out_prefix), exist_ok=True)
+    json_path = out_prefix + ".json"
+    vtk_path = out_prefix + ".vtk"
+    vtk3d_path = out_prefix + "_3d.vtk"
+    stl_path = out_prefix + ".stl"
+    html_path = out_prefix + ".html"
+
+    cmd = [
+        rust_bin, "flow",
+        "--airfoil", af,
+        "--aoa", str(aoa),
+        "--velocity", str(velocity),
+        "--chord", str(chord),
+        "--span", str(span),
+        "--altitude", str(altitude),
+        "--nx", str(nx),
+        "--ny", str(ny),
+        "--steps", str(steps),
+        "--mass", str(mass),
+        "--battery-wh", str(battery_wh),
+        "--prop-eta", str(prop_eta),
+        "--load-factor", str(load_factor),
+        "--taper", str(taper),
+        "--washout", str(washout),
+        "--spar-material", spar_mat,
+        "--json-out", json_path,
+        "--vtk-out", vtk_path,
+        "--stl-out", stl_path,
+    ]
+    if cfd3d:
+        cmd.extend(["--cfd3d", "--cfd3d-steps", str(cfd3d_steps), "--vtk3d-out", vtk3d_path])
+
+    t0 = time.perf_counter()
+    res = subprocess.run(cmd, capture_output=live_mode, text=True, check=False)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    if res.returncode != 0:
+        err_msg = (res.stderr or res.stdout or "Rust çözücü hatası").strip() if live_mode else "Rust çözücü hatası"
+        return res.returncode, err_msg, elapsed_ms, {}
+
+    with open(json_path, "r", encoding="utf-8") as fj:
+        flow_data = json.load(fj)
+    html_doc = render_flow_html(flow_data, live_mode=live_mode)
+    with open(html_path, "w", encoding="utf-8") as fh:
+        fh.write(html_doc)
+    return 0, "", elapsed_ms, flow_data
+
+
+def _serve_flow_studio(rust_bin: str, out_prefix: str, port: int, open_browser: bool) -> None:
+    """127.0.0.1 üzerinde sıfır bağımlılıklı canlı 3B İHA CFD stüdyo sunucusu başlatır."""
+    import threading
+    import webbrowser
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    solve_lock = threading.Lock()
+    html_path = out_prefix + ".html"
+    file_map = {
+        "/download/stl": (out_prefix + ".stl", "model/stl", os.path.basename(out_prefix) + ".stl"),
+        "/download/vtk3d": (out_prefix + "_3d.vtk", "text/plain; charset=utf-8", os.path.basename(out_prefix) + "_3d.vtk"),
+        "/download/vtk2d": (out_prefix + ".vtk", "text/plain; charset=utf-8", os.path.basename(out_prefix) + ".vtk"),
+        "/download/json": (out_prefix + ".json", "application/json", os.path.basename(out_prefix) + ".json"),
+    }
+
+    class StudioHandler(BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: object) -> None:
+            pass
+
+        def _send_json(self, code: int, payload: dict) -> None:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:
+            path = self.path.split("?", 1)[0]
+            if path in ("/", "/index.html"):
+                if not os.path.isfile(html_path):
+                    self._send_json(404, {"status": "error", "message": "HTML bulunamadı"})
+                    return
+                with open(html_path, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path == "/api/health":
+                self._send_json(200, {"status": "ok", "service": "citadel-math-flow-studio"})
+                return
+            if path in file_map:
+                fpath, ctype, fname = file_map[path]
+                if not os.path.isfile(fpath):
+                    self._send_json(404, {"status": "error", "message": f"Dosya yok: {fname}"})
+                    return
+                with open(fpath, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self._send_json(404, {"status": "error", "message": "Bilinmeyen yol"})
+
+        def do_POST(self) -> None:
+            path = self.path.split("?", 1)[0]
+            if path != "/api/solve":
+                self._send_json(404, {"status": "error", "message": "Bilinmeyen uç nokta"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 65536:
+                    self._send_json(400, {"status": "error", "message": "Geçersiz istek boyutu"})
+                    return
+                raw = self.rfile.read(length)
+                params = json.loads(raw.decode("utf-8"))
+                if not isinstance(params, dict):
+                    raise ValueError("JSON nesnesi bekleniyor")
+            except Exception as exc:
+                self._send_json(400, {"status": "error", "message": f"Geçersiz JSON: {exc}"})
+                return
+
+            with solve_lock:
+                rc, err, elapsed_ms, data = _execute_flow_solve(rust_bin, params, out_prefix, live_mode=True)
+            if rc != 0:
+                self._send_json(400, {"status": "error", "message": err})
+                return
+            u = data.get("uav", {})
+            self._send_json(
+                200,
+                {
+                    "status": "ok",
+                    "elapsed_ms": round(elapsed_ms, 1),
+                    "airfoil": data.get("airfoil_code"),
+                    "cl_xfoil": (u.get("panel_bl") or {}).get("cl"),
+                    "cl_vlm3d": (u.get("vlm3d") or {}).get("cl"),
+                    "endurance_min": u.get("endurance_min"),
+                    "has_cfd3d": data.get("cfd3d") is not None,
+                },
+            )
+
+    srv = ThreadingHTTPServer(("127.0.0.1", port), StudioHandler)
+    url = f"http://127.0.0.1:{port}/"
+    print("=" * 72)
+    print(f"🚀 CITADEL-MATH CANLI 3B İHA CFD STÜDYOSU AKTİF: {url}")
+    print("   • Sağ panelde 'Tasarım' sekmesinden parametre değiştirip 'Rust ile Hesapla' deyin.")
+    print("   • Yalnızca 127.0.0.1 (yerel makine) dinlenir. Kapatmak için Ctrl+C.")
+    print("=" * 72)
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[STÜDYO] Kapatılıyor...")
+    finally:
+        srv.server_close()
+
+
+def cmd_flow(argv: List[str]) -> None:
+    """2D/3D LBM-LES + XFOIL + 3D VLM + QPROP İHA akış simülasyonunu çalıştırır; VTK + STL + JSON + 3B HTML üretir."""
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="kmath flow", description="Citadel-Math 2D/3D İHA Akış & CFD Stüdyosu")
+    parser.add_argument("--airfoil", default="2412", help="NACA 4-haneli kanat profili (örn. 2412, 0012, 4415)")
+    parser.add_argument("--aoa", type=float, default=6.0, help="Hücum açısı [derece] (-20..20)")
+    parser.add_argument("--velocity", type=float, default=20.0, help="Serbest akım hızı [m/s] (Ma < 0.30)")
+    parser.add_argument("--chord", type=float, default=0.25, help="Kanat veteri [m]")
+    parser.add_argument("--span", type=float, default=1.8, help="Kanat açıklığı [m]")
+    parser.add_argument("--altitude", type=float, default=500.0, help="USSA-1976 uçuş irtifası [m]")
+    parser.add_argument("--nx", type=int, default=220, help="2D ızgara genişliği (x)")
+    parser.add_argument("--ny", type=int, default=84, help="2D ızgara yüksekliği (y)")
+    parser.add_argument("--steps", type=int, default=1200, help="2D LBM zaman adımı sayısı")
+    parser.add_argument("--mass", type=float, default=4.5, help="İHA kalkış kütlesi MTOW [kg]")
+    parser.add_argument("--battery-wh", type=float, default=222.0, help="Batarya kapasitesi [Wh]")
+    parser.add_argument("--prop-eta", type=float, default=0.70, help="İtki/pervane toplam verimi")
+    parser.add_argument("--load-factor", type=float, default=3.8, help="Yapısal manevra yük faktörü [G]")
+    parser.add_argument("--taper", type=float, default=0.75, help="Kanat sivrilme oranı lambda = c_tip/c_root (0.35..1.0)")
+    parser.add_argument("--washout", type=float, default=-2.0, help="Kanat ucu burulması washout [derece] (negatif=tip-stall koruma)")
+    parser.add_argument("--spar-material", default="mat_toray_t300_epoxy_cfrp", help="SSOT materials.json kanat kirişi malzeme ID'si")
+    parser.add_argument("--no-cfd3d", action="store_true", help="Tam 3B D3Q19 voksel CFD çözücüsünü atla (yalnızca hızlı 2D LBM + 3D VLM Biot-Savart)")
+    parser.add_argument("--cfd3d-steps", type=int, default=150, help="3D D3Q19 TRT-LBM zaman adımı sayısı (varsayılan: 150)")
+    parser.add_argument("--serve", action="store_true", help="Tarayıcıdan canlı parametre girip Rust ile yeniden çözmek için yerel 127.0.0.1 sunucusunu aç")
+    parser.add_argument("--port", type=int, default=8765, help="--serve yerel HTTP portu (varsayılan: 8765)")
+    parser.add_argument("--no-browser", action="store_true", help="--serve modunda tarayıcıyı otomatik açma")
+    parser.add_argument("--out", default=os.path.join(ROOT_DIR, "examples", "uav_flow_naca2412"), help="Çıktı dosya öneki (.vtk, _3d.vtk, .stl, .json, .html)")
+    args = parser.parse_args(argv)
+
+    rust_bin, searched = resolve_rust_bin()
+    if not rust_bin or not os.path.isfile(rust_bin):
+        print(f"[-] citadel_math_core Rust ikilisi bulunamadı. Arananlar: {', '.join(searched)}")
+        sys.exit(127)
+
+    out_prefix = os.path.abspath(args.out)
+    params = {
+        "airfoil": args.airfoil,
+        "aoa": args.aoa,
+        "velocity": args.velocity,
+        "chord": args.chord,
+        "span": args.span,
+        "altitude": args.altitude,
+        "nx": args.nx,
+        "ny": args.ny,
+        "steps": args.steps,
+        "mass": args.mass,
+        "battery_wh": args.battery_wh,
+        "prop_eta": args.prop_eta,
+        "load_factor": args.load_factor,
+        "taper": args.taper,
+        "washout": args.washout,
+        "spar_material": args.spar_material,
+        "cfd3d": not args.no_cfd3d,
+        "cfd3d_steps": args.cfd3d_steps,
+    }
+    rc, err, _ms, _data = _execute_flow_solve(rust_bin, params, out_prefix, live_mode=args.serve)
+    if rc != 0:
+        if err:
+            print(f"[FLOW][HATA] {err}")
+        sys.exit(rc)
+
+    html_path = out_prefix + ".html"
+    print(f"  [HTML  ] İnteraktif CFD görselleştirici kaydedildi: {html_path}")
+    if args.serve:
+        _serve_flow_studio(rust_bin, out_prefix, args.port, open_browser=not args.no_browser)
+
+
 def main() -> None:
     """Console script entry point for `kmath` and `uvx --from kmath-mcp kmath`."""
     if len(sys.argv) > 1 and sys.argv[1] == "rules":
@@ -762,6 +1022,8 @@ def main() -> None:
     elif len(sys.argv) > 1 and sys.argv[1] == "design":
         extra = " ".join(sys.argv[2:])
         cmd_rust(f"design {extra}".strip())
+    elif len(sys.argv) > 1 and sys.argv[1] == "flow":
+        cmd_flow(sys.argv[2:])
     elif len(sys.argv) > 1 and sys.argv[1] == "rust":
         sub = " ".join(sys.argv[2:]) if len(sys.argv) > 2 else "audit"
         cmd_rust(sub)

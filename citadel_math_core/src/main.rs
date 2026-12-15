@@ -21,9 +21,10 @@ fn main() {
         "design" => run_design(&args[2..]),
         "codegen" => run_codegen(),
         "cad" => run_cad(&args[2..]),
+        "flow" => run_flow(&args[2..]),
         "mcp" => run_mcp(&args[2..]),
         _ => {
-            println!("Kullanım: citadel_math_core [audit|simulate|materials|stress|invent|buckingham|design|codegen|cad|mcp]");
+            println!("Kullanım: citadel_math_core [audit|simulate|materials|stress|invent|buckingham|design|codegen|cad|flow|mcp]");
             run_audit();
         }
     }
@@ -1684,5 +1685,293 @@ fn run_cad(extra_args: &[String]) {
     }
     if let Some(p) = svg_path {
         println!("  [SVG  ] Teknik Blueprint SVG kaydedildi: {}", p);
+    }
+}
+
+fn run_flow(args: &[String]) {
+    let mut cfg = FlowConfig::default();
+    let mut json_out_path: Option<String> = None;
+    let mut vtk_out_path: Option<String> = None;
+    let mut vtk3d_out_path: Option<String> = None;
+    let mut stl_out_path: Option<String> = None;
+    let mut print_json = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--airfoil" if i + 1 < args.len() => {
+                cfg.airfoil = args[i + 1].clone();
+                i += 2;
+            }
+            "--aoa" if i + 1 < args.len() => {
+                cfg.aoa_deg = args[i + 1].parse().unwrap_or(cfg.aoa_deg);
+                i += 2;
+            }
+            "--velocity" if i + 1 < args.len() => {
+                cfg.velocity_ms = args[i + 1].parse().unwrap_or(cfg.velocity_ms);
+                i += 2;
+            }
+            "--chord" if i + 1 < args.len() => {
+                cfg.chord_m = args[i + 1].parse().unwrap_or(cfg.chord_m);
+                i += 2;
+            }
+            "--span" if i + 1 < args.len() => {
+                cfg.span_m = args[i + 1].parse().unwrap_or(cfg.span_m);
+                i += 2;
+            }
+            "--altitude" if i + 1 < args.len() => {
+                cfg.altitude_m = args[i + 1].parse().unwrap_or(cfg.altitude_m);
+                i += 2;
+            }
+            "--nx" if i + 1 < args.len() => {
+                cfg.nx = args[i + 1].parse().unwrap_or(cfg.nx);
+                i += 2;
+            }
+            "--ny" if i + 1 < args.len() => {
+                cfg.ny = args[i + 1].parse().unwrap_or(cfg.ny);
+                i += 2;
+            }
+            "--steps" if i + 1 < args.len() => {
+                cfg.steps = args[i + 1].parse().unwrap_or(cfg.steps);
+                i += 2;
+            }
+            "--mass" if i + 1 < args.len() => {
+                cfg.mass_kg = args[i + 1].parse().unwrap_or(cfg.mass_kg);
+                i += 2;
+            }
+            "--battery-wh" if i + 1 < args.len() => {
+                cfg.battery_wh = args[i + 1].parse().unwrap_or(cfg.battery_wh);
+                i += 2;
+            }
+            "--prop-eta" if i + 1 < args.len() => {
+                cfg.prop_efficiency = args[i + 1].parse().unwrap_or(cfg.prop_efficiency);
+                i += 2;
+            }
+            "--load-factor" if i + 1 < args.len() => {
+                cfg.load_factor_g = args[i + 1].parse().unwrap_or(cfg.load_factor_g);
+                i += 2;
+            }
+            "--taper" if i + 1 < args.len() => {
+                cfg.taper_ratio = args[i + 1].parse().unwrap_or(cfg.taper_ratio);
+                i += 2;
+            }
+            "--washout" if i + 1 < args.len() => {
+                cfg.washout_deg = args[i + 1].parse().unwrap_or(cfg.washout_deg);
+                i += 2;
+            }
+            "--spar-material" if i + 1 < args.len() => {
+                cfg.spar_material = args[i + 1].clone();
+                i += 2;
+            }
+            "--stl-out" if i + 1 < args.len() => {
+                stl_out_path = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--json-out" if i + 1 < args.len() => {
+                json_out_path = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--vtk-out" if i + 1 < args.len() => {
+                vtk_out_path = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--vtk3d-out" if i + 1 < args.len() => {
+                vtk3d_out_path = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--cfd3d" => {
+                cfg.enable_cfd3d = true;
+                i += 1;
+            }
+            "--cfd3d-nx" if i + 1 < args.len() => {
+                cfg.cfd3d_nx = args[i + 1].parse().unwrap_or(cfg.cfd3d_nx);
+                i += 2;
+            }
+            "--cfd3d-ny" if i + 1 < args.len() => {
+                cfg.cfd3d_ny = args[i + 1].parse().unwrap_or(cfg.cfd3d_ny);
+                i += 2;
+            }
+            "--cfd3d-nz" if i + 1 < args.len() => {
+                cfg.cfd3d_nz = args[i + 1].parse().unwrap_or(cfg.cfd3d_nz);
+                i += 2;
+            }
+            "--cfd3d-steps" if i + 1 < args.len() => {
+                cfg.cfd3d_steps = args[i + 1].parse().unwrap_or(cfg.cfd3d_steps);
+                i += 2;
+            }
+            "--json" => {
+                print_json = true;
+                i += 1;
+            }
+            _ => {
+                i += 1;
+            }
+        }
+    }
+
+    let t0 = Instant::now();
+    let res = match LbmFlowSolver::run(&cfg) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("[FLOW][HATA] {}", e);
+            std::process::exit(1);
+        }
+    };
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    if let Some(ref p) = json_out_path {
+        let json_str = serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string());
+        if let Err(e) = std::fs::write(p, json_str) {
+            eprintln!("[FLOW][HATA] JSON yazılamadı ({}): {}", p, e);
+            std::process::exit(1);
+        }
+    }
+    if let Some(ref p) = vtk_out_path {
+        if let Err(e) = std::fs::write(p, res.to_vtk_legacy()) {
+            eprintln!("[FLOW][HATA] VTK yazılamadı ({}): {}", p, e);
+            std::process::exit(1);
+        }
+    }
+    if let Some(ref p) = stl_out_path {
+        if let Err(e) = std::fs::write(p, res.to_wing_stl()) {
+            eprintln!("[FLOW][HATA] STL yazılamadı ({}): {}", p, e);
+            std::process::exit(1);
+        }
+    }
+    if let (Some(ref p), Some(ref c3)) = (&vtk3d_out_path, &res.cfd3d) {
+        if let Err(e) = std::fs::write(p, c3.to_vtk_3d_legacy()) {
+            eprintln!("[FLOW][HATA] 3D VTK yazılamadı ({}): {}", p, e);
+            std::process::exit(1);
+        }
+    }
+
+    if print_json {
+        let summary = serde_json::json!({
+            "airfoil": res.airfoil_code,
+            "aoa_deg": res.aoa_deg,
+            "velocity_ms": res.velocity_ms,
+            "chord_m": res.chord_m,
+            "span_m": res.span_m,
+            "altitude_m": res.altitude_m,
+            "grid": [res.nx, res.ny],
+            "steps": res.steps,
+            "elapsed_ms": elapsed_ms,
+            "rho_kg_m3": res.rho_kg_m3,
+            "mach_number": res.mach_number,
+            "reynolds_flight": res.reynolds_flight,
+            "reynolds_lbm_resolved": res.reynolds_lbm_resolved,
+            "dynamic_pressure_pa": res.dynamic_pressure_pa,
+            "cl": res.cl,
+            "cd": res.cd,
+            "cl_cd_ratio": res.cl_cd_ratio,
+            "cl_thin_airfoil_ref": res.cl_thin_airfoil_ref,
+            "lift_n": res.lift_n,
+            "drag_n": res.drag_n,
+            "mass_conservation_rel_error": res.mass_conservation_rel_error,
+            "max_divergence": res.max_divergence,
+            "converged": res.converged,
+            "z7_dimensional_audit_passed": res.z7_dimensional_audit_passed,
+            "incompressible_regime_ok": res.incompressible_regime_ok,
+            "model_caveats": res.model_caveats,
+            "json_out": json_out_path,
+            "vtk_out": vtk_out_path
+        });
+        println!("{}", serde_json::to_string_pretty(&summary).unwrap_or_else(|_| "{}".to_string()));
+        return;
+    }
+
+    println!("{}", "=".repeat(72));
+    println!("🌬️  CITADEL-MATH 2D LBM-LES İHA KANAT PROFİLİ AKIŞ SİMÜLASYONU");
+    println!("{}", "=".repeat(72));
+    println!(
+        "  [PROFİL] {} | AoA={:.1}° | U={:.1} m/s | c={:.3} m | b={:.2} m | h={:.0} m",
+        res.airfoil_code, res.aoa_deg, res.velocity_ms, res.chord_m, res.span_m, res.altitude_m
+    );
+    println!(
+        "  [REJİM ] ρ={:.4} kg/m³ | Ma={:.4} (<0.30) | Re_uçuş={:.2e} | Re_LBM={:.0} | q∞={:.1} Pa",
+        res.rho_kg_m3, res.mach_number, res.reynolds_flight, res.reynolds_lbm_resolved, res.dynamic_pressure_pa
+    );
+    println!(
+        "  [AERO  ] C_L={:.3} (İnce Kanat Ref: {:.3}) | C_D={:.4} | L/D={:.2}",
+        res.cl, res.cl_thin_airfoil_ref, res.cd, res.cl_cd_ratio
+    );
+    println!(
+        "  [KUVVET] 2D LBM: L={:.2} N, D={:.2} N | 3D Prandtl (AR={:.2}, e={:.2}): L={:.2} N, D={:.2} N, L/D={:.2}",
+        res.lift_n, res.drag_n, res.uav.aspect_ratio, res.uav.oswald_e, res.uav.lift_3d_n, res.uav.drag_3d_n, res.uav.ld_3d
+    );
+    println!(
+        "  [İHA   ] MTOW={:.1} kg (W={:.1} N) | V_stall={:.1} m/s ({:.2}× marj) | P_elek={:.0} W | Uçuş={:.0} dk / {:.1} km",
+        res.uav.mass_kg, res.uav.weight_n, res.uav.stall_speed_ms, res.uav.stall_margin_ratio, res.uav.power_elec_w, res.uav.endurance_min, res.uav.range_km
+    );
+    println!(
+        "  [KARAR.] Statik Marj={:.1}% ({}) | V_H={:.2} | V_V={:.3} | Kiriş ({:.1}G): M={:.1} Nm, σ={:.1} MPa (SF={:.2})",
+        res.uav.static_margin_pct, res.uav.stability_status, res.uav.htail_volume_vh, res.uav.vtail_volume_vv, res.uav.load_factor_g, res.uav.root_bending_moment_nm, res.uav.spar_peak_stress_mpa, res.uav.spar_carbon_sf
+    );
+    println!(
+        "  [KORUN.] Kütle Sapması={:.3}% | Max |∇·u|={:.4e} | Süre={:.1} ms | Durum=[{}]",
+        res.mass_conservation_rel_error * 100.0,
+        res.max_divergence,
+        elapsed_ms,
+        if res.converged { "YAKINSADI" } else { "UYARI" }
+    );
+    println!(
+        "  [3D-LL ] Taper λ={:.2} | Washout={:.1}° | {}",
+        res.uav.taper_ratio, res.uav.washout_deg, res.uav.tip_stall_status
+    );
+    println!(
+        "  [SSOT  ] Kiriş={} ({:.0} g, δ_uç={:.1} mm, SF={:.2}) | ROC={:.1} m/s | R_30°={:.1} m | VTOL={:.0} W | RF@10km={:.1} dBm",
+        res.uav.spar_material_id, res.uav.spar_mass_g, res.uav.spar_tip_deflection_mm, res.uav.spar_carbon_sf,
+        res.uav.rate_of_climb_ms, res.uav.turn_radius_30deg_m, res.uav.vtol_hover_power_w, res.uav.rf_rx_power_10km_dbm
+    );
+    println!(
+        "  [DONAN.] I_seyir={:.1} A | I_pik={:.1} A → ESC≥{:.0} A (Pil max {:.0} A) | Pervane Ma_uç={:.2} | Servo(A/E/R)={:.2}/{:.2}/{:.2} kg·cm",
+        res.uav.cruise_current_a, res.uav.peak_current_a, res.uav.esc_min_rating_a, res.uav.battery_max_cont_a,
+        res.uav.prop_tip_mach, res.uav.aileron_servo_kg_cm, res.uav.elevator_servo_kg_cm, res.uav.rudder_servo_kg_cm
+    );
+    println!(
+        "  [RİSK  ] Modal: {} | Cnβ={:.3}/rad | I=({:.3},{:.3},{:.3}) kg·m² | Fresnel %60={:.1} m · {}",
+        res.uav.vibration_status, res.uav.cn_beta_per_rad,
+        res.uav.inertia_ixx_kgm2, res.uav.inertia_iyy_kgm2, res.uav.inertia_izz_kgm2,
+        res.uav.fresnel_clearance_60pct_m, res.uav.rf_link_status
+    );
+    println!(
+        "  [XFOIL ] Panel+BL ({} panel): C_L={:.3} | C_D={:.5} | C_m={:.4} | L/D={:.1} | x_tr(üst/alt)={:.0}%/{:.0}% | LSB={}",
+        res.uav.panel_bl.n_panels, res.uav.panel_bl.cl, res.uav.panel_bl.cd, res.uav.panel_bl.cm_quarter,
+        res.uav.panel_bl.cl_cd, res.uav.panel_bl.x_tr_upper * 100.0, res.uav.panel_bl.x_tr_lower * 100.0,
+        if res.uav.panel_bl.lsb_detected_upper { "ÜSTTE TESPİT" } else { "YOK" }
+    );
+    println!(
+        "  [QPROP ] BEMT {} @ {}Kv: Tam Gaz={:.1} N ({:.0} RPM, {:.1} A) | Seyir %{:.0} gaz ({:.0} RPM, η={:.0}%) | {}",
+        res.uav.propulsion.prop_label, res.uav.propulsion.motor_kv,
+        res.uav.propulsion.static_full_throttle.thrust_n, res.uav.propulsion.static_full_throttle.rpm,
+        res.uav.propulsion.static_full_throttle.current_a, res.uav.propulsion.cruise_throttle_pct,
+        res.uav.propulsion.cruise_point.rpm, res.uav.propulsion.cruise_point.total_efficiency * 100.0,
+        res.uav.propulsion.propulsion_status
+    );
+    println!(
+        "  [3D-VLM] {} panel (Sweep {:.0}°/Dih {:.0}°): C_L={:.3} | C_Lα={:.2}/rad | C_mα={:.2}/rad | C_lβ={:.3}/rad | SM_VLM={:.1}% | {} 3B girdap akımı",
+        res.uav.vlm3d.total_panels, res.uav.vlm3d.sweep_deg, res.uav.vlm3d.dihedral_deg,
+        res.uav.vlm3d.cl, res.uav.vlm3d.cl_alpha_per_rad, res.uav.vlm3d.cm_alpha_per_rad,
+        res.uav.vlm3d.cl_beta_per_rad, res.uav.vlm3d.static_margin_pct,
+        res.uav.vlm3d.streamlines_3d.len()
+    );
+    if let Some(ref c3) = res.cfd3d {
+        println!(
+            "  [3D-CFD] D3Q19 TRT-LBM ({}×{}×{} = {} voksel, {} katı, {} adım): Kütle Sapması={:.3}% | Max|∇·u|={:.3e} | {} Q-Kriteri girdap çekirdeği",
+            c3.nx, c3.ny, c3.nz, c3.total_voxels, c3.solid_voxels, c3.steps,
+            c3.mass_conservation_rel_error * 100.0, c3.max_divergence, c3.q_iso_voxels.len()
+        );
+    }
+    if let Some(p) = vtk_out_path {
+        println!("  [VTK   ] ParaView 2D kesit VTK kaydedildi: {}", p);
+    }
+    if let (Some(p), true) = (vtk3d_out_path, res.cfd3d.is_some()) {
+        println!("  [VTK-3D] ParaView tam 3B hacimsel VTK (Q-Kriteri) kaydedildi: {}", p);
+    }
+    if let Some(p) = stl_out_path {
+        println!("  [STL   ] SolidWorks/3D Yazıcı Kanat STL kaydedildi: {}", p);
+    }
+    if let Some(p) = json_out_path {
+        println!("  [JSON  ] Tam alan verisi kaydedildi: {}", p);
     }
 }

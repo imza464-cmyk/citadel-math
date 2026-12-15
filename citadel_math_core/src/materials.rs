@@ -508,7 +508,7 @@ mod tests {
     #[test]
     fn test_canonical_database_loads_80_materials_across_categories() {
         let db = MaterialsDatabase::load_canonical();
-        assert_eq!(db.list.len(), 80);
+        assert_eq!(db.list.len(), 88);
         for id in ["mat_alli_2195", "mat_pica_x", "mat_steel_s355", "mat_viton_fkm", "mat_cocrmo_f75", "mat_silver_pure_ag"] {
             assert!(db.get(id).is_some(), "Beklenen malzeme eksik: {}", id);
         }
