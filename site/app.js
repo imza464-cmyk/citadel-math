@@ -108,21 +108,22 @@
   };
 
   const MCP_TOOLS = [
-    { name: "kmath_audit", layer: "Python (10) + Rust (16)", desc: "26 katmanlı SSOT ontoloji, boyutsal homojenlik, CODATA ve cebirsel sağlamlık denetimini çalıştırır." },
+    { name: "kmath_audit", layer: "Python (13) + Rust (20)", desc: "33 katmanlı SSOT ontoloji, boyutsal homojenlik, CODATA, Ashby ve cebirsel sağlamlık denetimini çalıştırır." },
     { name: "kmath_dimension_check", layer: "Zero-Eval AST + Z⁷", desc: "İki ifadenin Z⁷ SI boyut eşitliğini (dim(LHS) == dim(RHS)) ve ölçekli birim çarpan oranını denetler." },
     { name: "kmath_prove_identity", layer: "Rust · PolyZ / MultiPolyZ", desc: "Taşma korumalı checked_i64 polinom halkasında cebirsel özdeşliği ve payda yan koşullarını (GuardedPoly) doğrular." },
     { name: "kmath_interval_eval", layer: "Rust · Interval64 + Dual64", desc: "IEEE 1788-2015 0/1-ULP dışa yuvarlamalı aralık, Taylor kapanımı, Dual64 gradyan ve sembolik türev hesaplar." },
     { name: "kmath_constant", layer: "SSOT · NIST CODATA 2022", desc: "355 resmi NIST CODATA 2022 sabiti ve IAU gezegen parametrelerinden kesin değer ve birim getirir." },
-    { name: "kmath_materials", layer: "SSOT · 30 Malzeme", desc: "30 yapısal, kriyojenik, UHTC ve ablatif TPS malzemesini kopma uzunluğu ve sıcaklık sınırına göre sıralar." },
+    { name: "kmath_materials", layer: "SSOT · 88 Malzeme", desc: "88 havacılık, İHA gövde, yapısal, elastomer, UHTC ve ablatif TPS malzemesini kopma uzunluğu ve sıcaklık sınırına göre sıralar." },
     { name: "kmath_stress_check", layer: "Rust · NASA SP-8007", desc: "İnce cidarlı silindirik kabuk Von Mises gerilmesi, eksenel burkulma ve Sutton-Graves TPS dayanımını denetler." },
     { name: "kmath_simulate_trajectory", layer: "Python + Rust · RK4 / USSA-1976", desc: "7 katmanlı USSA-1976 hidrostatik atmosfer altında 4. derece Runge-Kutta yörünge entegrasyonu koşturur." },
     { name: "kmath_solve_for", layer: "Rust · Symbolic Inverter", desc: "Kanonik bir denklemi hedef değişken için cebirsel tersler, yan koşulları çıkarır ve sıfır-panik Rust kodu üretir." },
     { name: "kmath_synthesize", layer: "Rust · AND-OR Hypergraph", desc: "Çift-yönlü bilgi hipergrafında geçerlilik rejimi uyumlu yeni denklem zincirleri sentezler." },
     { name: "kmath_inverse_design", layer: "Rust · Pareto Sweeper", desc: "Kapalı döngü parametrik taramayla (RK4 + SP-8007 + PICA-X) Pareto-optimal ön tasarım adaylarını filtreler." },
     { name: "kmath_physical_bounds_check", layer: "Rust · Conservation Shield", desc: "Termodinamik 1./2. yasa (Carnot), nedensellik (v < c) ve momentum korunumu ihlallerini budar." },
-    { name: "kmath_regime_check", layer: "Rust · DomainBounds", desc: "Sayısal girdilerin 18 fiziksel rejim (Mach, görelilik, ergodiklik) sınırı içinde kalıp kalmadığını denetler." },
+    { name: "kmath_regime_check", layer: "Rust · DomainBounds", desc: "Sayısal girdilerin 51 fiziksel rejim (Mach, görelilik, ergodiklik) sınırı içinde kalıp kalmadığını denetler." },
     { name: "kmath_buckingham_pi", layer: "Rust · Rat128 Nullspace", desc: "Tam tamsayı Z⁷ sıfır uzayı (Gauss-Jordan) üzerinden boyutsuz Buckingham-Π gruplarını keşfeder." },
     { name: "kmath_pareto_front", layer: "Rust · NSGA-II / Skyline", desc: "Kesin Pareto Skyline (Rank 0), kalabalık mesafesi, Ütopya/Nadir vektörleri ve diz-noktasını hesaplar." },
+    { name: "kmath_flow_sim", layer: "Rust · XFOIL + 3D VLM + D3Q19", desc: "Çok-doğruluklu İHA aerodinamik/itki/kiriş ve 2B/3B TRT-LBM akışını çözer; etkileşimli 3B HTML, .stl ve ParaView .vtk/_3d.vtk üretir." },
   ];
 
   const QUICKRUN_COMMANDS = {
@@ -137,7 +138,7 @@
     { name: "kmath_prove_identity", p50: 5.30, p95: 5.68, cls: "rust", note: "Rust Subprocess" },
     { name: "kmath_interval_eval", p50: 5.45, p95: 5.72, cls: "rust", note: "Rust Subprocess" },
     { name: "kmath_stress_check", p50: 5.56, p95: 5.84, cls: "rust", note: "Py + Rust" },
-    { name: "kmath_audit (26 kapı)", p50: 45.65, p95: 47.73, cls: "audit", note: "10 Py + 16 Rust" },
+    { name: "kmath_audit (33 kapı)", p50: 45.65, p95: 47.73, cls: "audit", note: "13 Py + 20 Rust" },
   ];
 
   const SYMBOL_DIMS = { ...DEFAULT_PHYSICS_SYMBOLS };
@@ -1225,10 +1226,10 @@ ${esc(cur.json)}</pre>
   // =========================================================================
   // Navigation (View Transitions API), Theme & Event Bindings
   // =========================================================================
-  const VALID_SECTIONS = new Set(["overview", "sandbox", "laws", "ontology", "codata", "materials", "mcp", "benchmarks"]);
+  const VALID_SECTIONS = new Set(["overview", "sandbox", "uavflow", "laws", "ontology", "codata", "materials", "mcp", "benchmarks"]);
   // Her bölümün kendi statik sayfası var (site/build_pages.py üretir). Ana sayfa = overview.
   const SECTION_PATHS = {
-    overview: "", sandbox: "z7-boyut-analizi/", laws: "fizik-yasalari/", ontology: "z7-sembol-ontolojisi/",
+    overview: "", sandbox: "z7-boyut-analizi/", uavflow: "iha-3d-cfd/", laws: "fizik-yasalari/", ontology: "z7-sembol-ontolojisi/",
     codata: "nist-codata-sabitleri/", materials: "muhendislik-malzemeleri/", mcp: "kmath-mcp-sunucusu/", benchmarks: "performans-ve-indir/"
   };
   const appScriptEl = document.currentScript || document.querySelector('script[src*="app.js"]');

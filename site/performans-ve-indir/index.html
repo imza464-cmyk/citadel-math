@@ -20,7 +20,7 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Citadel-Math (Matematik Çekirdeği) — Z^7 Boyutsal Analiz ve 15 Araçlı Fizik MCP Sunucusu">
+  <meta property="og:image:alt" content="Citadel-Math (Matematik Çekirdeği) — Z^7 Boyutsal Analiz, 3B İHA CFD ve 16 Araçlı Fizik MCP Sunucusu">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Citadel-Math Performans Kıyaslaması ve v0.2.2 İndirme | Matematik Çekirdeği">
   <meta name="twitter:description" content="Citadel-Math v0.2.2 gecikme ölçümleri, standart ve literatür kıyaslaması, sorun giderme ve indirme bağlantıları.">
@@ -48,11 +48,12 @@
       <nav class="topnav" aria-label="Ana gezinme">
         <button class="nav-pill" data-sec="overview">Genel Bakış</button>
         <button class="nav-pill" data-sec="sandbox">Z⁷ Motoru <span class="nav-count">CANLI</span></button>
-        <button class="nav-pill" data-sec="laws">Yasalar <span class="nav-count" id="tocLawCount">367</span></button>
-        <button class="nav-pill" data-sec="ontology">Ontoloji <span class="nav-count" id="tocOntCount">618</span></button>
+        <button class="nav-pill" data-sec="uavflow">3D İHA CFD <span class="nav-count">3B</span></button>
+        <button class="nav-pill" data-sec="laws">Yasalar <span class="nav-count" id="tocLawCount">381</span></button>
+        <button class="nav-pill" data-sec="ontology">Ontoloji <span class="nav-count" id="tocOntCount">658</span></button>
         <button class="nav-pill" data-sec="codata">CODATA <span class="nav-count" id="tocNistCount">355</span></button>
-        <button class="nav-pill" data-sec="materials">Malzemeler <span class="nav-count" id="tocMatCount">80</span></button>
-        <button class="nav-pill" data-sec="mcp">MCP <span class="nav-count">15</span></button>
+        <button class="nav-pill" data-sec="materials">Malzemeler <span class="nav-count" id="tocMatCount">88</span></button>
+        <button class="nav-pill" data-sec="mcp">MCP <span class="nav-count">16</span></button>
         <button class="nav-pill active" data-sec="benchmarks">Hız &amp; İndir</button>
       </nav>
 
@@ -86,7 +87,7 @@
             </h1>
 
             <p class="hero-sub">
-              <strong>Matematik Çekirdeği (Citadel-Math)</strong> ile yapay zekâ ajanlarının birim hatalarını, boyutsal analiz sapmalarını, payda tekilliği kayıplarını ve IEEE-754 yuvarlama sızıntılarını <strong>saf Rust</strong> çekirdeği ve <strong>15 çevrimdışı MCP aracıyla</strong> milisaniyeler içinde (5.30 ms MCP p50 · ~23 ms tam 20-kapılı Rust denetimi) durdurun.
+              <strong>Matematik Çekirdeği (Citadel-Math)</strong> ile yapay zekâ ajanlarının birim hatalarını, boyutsal analiz sapmalarını, payda tekilliği kayıplarını ve IEEE-754 yuvarlama sızıntılarını <strong>saf Rust</strong> çekirdeği ve <strong>16 çevrimdışı MCP aracıyla</strong> milisaniyeler içinde (5.30 ms MCP p50 · ~26 ms tam 20-kapılı Rust denetimi · ~4.3 s tam 3B İHA CFD) durdurun.
             </p>
 
             <div class="quickrun-box">
@@ -106,8 +107,9 @@
 
             <div class="cta-row">
               <button class="btn primary" data-nav="sandbox">Z⁷ Motorunu Aç</button>
+              <button class="btn" data-nav="uavflow">3D İHA CFD Stüdyosu</button>
               <a class="btn" href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.2" target="_blank" rel="noopener">v0.2.2 İndir</a>
-              <button class="btn" id="heroCmdBtn">1.435 Kayıtta Ara <kbd class="hide-mobile">Ctrl K</kbd></button>
+              <button class="btn" id="heroCmdBtn">1.498 Kayıtta Ara <kbd class="hide-mobile">Ctrl K</kbd></button>
             </div>
           </div>
 
@@ -151,12 +153,12 @@
           <div class="metric-cell">
             <div class="metric-val">20 + 13</div>
             <div class="metric-label">Saf Rust + Python Denetim Kapısı</div>
-            <div class="metric-sub">367/367 çapa · 1031 Jakobyen · 25 kapanış</div>
+            <div class="metric-sub">381/381 çapa · 1082 Jakobyen · 25 kapanış</div>
           </div>
           <div class="metric-cell">
-            <div class="metric-val" id="kpiLawsSym">367 / 618</div>
+            <div class="metric-val" id="kpiLawsSym">381 / 658</div>
             <div class="metric-label">Kanonik Yasa &amp; Z⁷ Sembolü</div>
-            <div class="metric-sub">37 disiplin · 80 malzeme · 7/7 SI ekseni</div>
+            <div class="metric-sub">40 disiplin · 88 malzeme · 7/7 SI ekseni</div>
           </div>
           <div class="metric-cell">
             <div class="metric-val">0 / 0</div>
@@ -183,7 +185,7 @@
             <h2 id="ov-audience" style="margin-top:8px;">Kimlerin İşine Yarar?</h2>
             <p style="margin-bottom:0;">Citadel-Math yalnızca bir uzay simülatörü değil; <strong>yapay zekâ ajanları ve mühendislik ekipleri için çevrimdışı, deterministik fizik, birim ve aralık güvenlik duvarıdır</strong>.</p>
           </div>
-          <button class="mini-btn" data-nav="mcp">15 MCP Aracını İncele →</button>
+          <button class="mini-btn" data-nav="mcp">16 MCP Aracını İncele →</button>
         </div>
 
         <div class="audience-grid">
@@ -207,11 +209,11 @@
               <span class="tag ok">02 · FAZ-A ÖN ELEME</span>
             </div>
             <h3>Havacılık, Savunma, NewSpace &amp; Öğrenci Roket/İHA Takımları</h3>
-            <p>TEKNOFEST, Spaceport America Cup ve küçük uydu/fırlatıcı ekipleri. Ağır FEA/CFD yazılımlarını açmadan saniyeler içinde alaşım seçimi, NASA SP-8007 burkulma, PICA-X ısı kalkanı, RK4 yörünge ve Pareto ön elemesi yapar.</p>
+            <p>TEKNOFEST, Spaceport America Cup ve sabit kanatlı İHA/roket ekipleri. Ağır FEA/CFD yazılımlarını açmadan saniyeler içinde XFOIL/VLM/BEMT/D3Q19 İHA aerodinamiği, kiriş boyutlandırma, NASA SP-8007 burkulma, PICA-X ısı kalkanı, RK4 yörünge ve Pareto ön elemesi yapar.</p>
             <div class="audience-tools">
+              <code>kmath_flow_sim</code>
               <code>kmath_materials</code>
               <code>kmath_stress_check</code>
-              <code>kmath_simulate_trajectory</code>
               <code>kmath_inverse_design</code>
             </div>
           </article>
@@ -354,11 +356,11 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
           </details>
           <details class="faq-item">
             <summary>kmath MCP sunucusu Claude, Cursor ve yerel AI ajanlarıyla çevrimdışı çalışır mı?</summary>
-            <p>Evet. <code>kmath-mcp</code> (<em>physics MCP server</em>) 15 deterministik aracıyla — boyut denetimi, cebirsel özdeşlik ispatı, IEEE 1788-2015 <code>Interval64</code>, Buckingham-Pi boyutsuz grup keşfi, RK4 yörünge, NASA SP-8007 burkulma ve 355 NIST CODATA sabiti — sıfır internet bağlantısıyla (<code>--network=none</code> Docker, <code>pip</code> wheel veya yerel ikili olarak) ~5.30 ms p50 gecikmeyle çalışır.</p>
+            <p>Evet. <code>kmath-mcp</code> (<em>physics MCP server</em>) 16 deterministik aracıyla — boyut denetimi, cebirsel özdeşlik ispatı, IEEE 1788-2015 <code>Interval64</code>, 3B İHA aerodinamik/CFD (<code>kmath_flow_sim</code>), Buckingham-Pi boyutsuz grup keşfi, RK4 yörünge, NASA SP-8007 burkulma ve 355 NIST CODATA sabiti — sıfır internet bağlantısıyla (<code>--network=none</code> Docker, <code>pip</code> wheel veya yerel ikili olarak) ~5.30 ms p50 gecikmeyle çalışır.</p>
           </details>
           <details class="faq-item">
             <summary>Matematik Çekirdeği veritabanında kaç fizik yasası ve mühendislik malzemesi bulunur?</summary>
-            <p>Tekil doğruluk kaynağında (SSOT) 37 bilimsel disipline yayılmış Z<sup>7</sup> boyut doğrulamalı <strong>367 kanonik fizik yasası</strong>, <strong>618 fiziksel sembol</strong>, <strong>355 NIST CODATA 2022 sabiti</strong> ve <strong>80 sertifikalı mühendislik malzemesi</strong> yer alır.</p>
+            <p>Tekil doğruluk kaynağında (SSOT) 40 bilimsel disipline yayılmış Z<sup>7</sup> boyut doğrulamalı <strong>381 kanonik fizik yasası</strong>, <strong>658 fiziksel sembol</strong>, <strong>355 NIST CODATA 2022 sabiti</strong> ve <strong>88 sertifikalı mühendislik malzemesi</strong> yer alır.</p>
           </details>
         </div>
       </div>
@@ -409,10 +411,67 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
       <div id="sandboxOutput"></div>
     </section>
 
+    <!-- 2B. 3D İHA AERODİNAMİK, HACİMSEL CFD & CANLI STÜDYO -->
+    <section id="sec-uavflow" class="section">
+      <h1>3D İHA Aerodinamik, Hacimsel CFD &amp; Canlı Stüdyo (<code>kmath flow</code>)</h1>
+      <p>Saf Rust (<code>#![forbid(unsafe_code)]</code>) ile çalışan çok-doğruluklu sabit kanatlı İHA ön tasarım, 2B/3B TRT-LBM akış ve etkileşimli WebGL2 görselleştirme süiti (tam boru hattı CPU'da <strong>~4.3 sn</strong>, boşta <strong>%0 GPU</strong>).</p>
+
+      <div class="panel-card" style="margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+          <div>
+            <strong style="font-size:0.95rem;">Gerçek Saf Rust Çözümü · NACA 2412 (AoA 6°, U=20 m/s, b=1.8 m, MTOW 4.5 kg)</strong>
+            <div class="mono" style="font-size:0.74rem;color:var(--text-dim);">XFOIL C_L=0.937 · 3B VLM C_L=0.643 (SM %37.3) · QPROP TWR=0.77 · 3B D3Q19 Kütle Sapması %0.43</div>
+          </div>
+          <a class="btn primary" href="../uav-3d-studio/" target="_blank" rel="noopener">Canlı 3B WebGL2 Demosunu Aç →</a>
+        </div>
+        <a href="../uav-3d-studio/" target="_blank" rel="noopener" style="display:block;border-radius:8px;overflow:hidden;border:1px solid var(--border);">
+          <img src="../uav-3d-preview.png" alt="Citadel-Math 3D İHA Aerodinamik ve Hacimsel CFD Stüdyosu — NACA 2412 kanat ucu girdap tüpleri, Trefftz X-kesiti ve 3B kuvvet okları" width="1440" height="880" loading="lazy" style="width:100%;height:auto;display:block;">
+        </a>
+      </div>
+
+      <div class="two-col" style="margin-bottom:16px;">
+        <div class="panel-card">
+          <h3>Çok-Doğruluklu Saf Rust Motorları</h3>
+          <ul class="plain-list" style="font-size:0.83rem;margin-bottom:0;">
+            <li><strong>XFOIL-Sınıfı Panel+BL (<code>panel_bl.rs</code>):</strong> 72-panel Hess-Smith + Kutta + Thwaites/Michel/Head sınır tabaka + LSB tespiti + Squire-Young sürükleme (<code>-Cp(x/c)</code>).</li>
+            <li><strong>3B VLM + Biot-Savart (<code>vlm3d.rs</code>):</strong> 48-panel kanat+kuyruk etkileşimi (<code>C_Lα</code>, <code>C_mα</code>, <code>C_lβ</code>, SM), 14 helisel 3B kanat ucu girdap tüpü ve 48×28 Trefftz enine iz düzlemi.</li>
+            <li><strong>QPROP / BEMT İtki (<code>propulsion.rs</code>):</strong> BLDC + 12-istasyon Glauert BEMT pervane + LiPo tork dengesi (tam gaz TWR, seyir gaz %, RPM, uç Mach, toplam verim).</li>
+            <li><strong>2B D2Q9 + 3B D3Q19 TRT-LBM (<code>flow.rs</code>, <code>cfd3d.rs</code>):</strong> 129.024 voksel 3B Smagorinsky LES, Hunt Q-Kriteri girdap çekirdekleri, 15-mod Lifting-Line, 72-adımlı görev, 88-malzemeli kiriş, su geçirmez <code>.stl</code> ve ParaView <code>.vtk</code> / <code>_3d.vtk</code>.</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <h3>3 Farklı Giriş Kapısı (CLI · Canlı Tarayıcı · MCP)</h3>
+          <div class="code-head">
+            <span>1) Canlı Tarayıcı Tasarım Stüdyosu (127.0.0.1:8765)</span>
+            <button class="mini-btn" data-copy="python kmath.py flow --serve">Kopyala</button>
+          </div>
+          <pre class="code-block">python kmath.py flow --serve</pre>
+          <div class="code-head">
+            <span>2) Doğrudan CLI + STL / 3B VTK Üretimi</span>
+            <button class="mini-btn" data-copy="python kmath.py flow --airfoil 4415 --aoa 6 --velocity 22 --span 2.2 --chord 0.28 --mass 5.0">Kopyala</button>
+          </div>
+          <pre class="code-block">python kmath.py flow --airfoil 4415 --aoa 6 --velocity 22 --span 2.2 --chord 0.28 --mass 5.0</pre>
+          <div class="code-head">
+            <span>3) Yapay Zekâ Ajanı için 16. MCP Aracı</span>
+            <button class="mini-btn" data-copy='kmath_flow_sim(airfoil="4415", aoa_deg=6.0, velocity_ms=22.0, span_m=2.2, chord_m=0.28, mass_kg=5.0)'>Kopyala</button>
+          </div>
+          <pre class="code-block" style="margin-bottom:0;">kmath_flow_sim(airfoil="4415", aoa_deg=6.0, velocity_ms=22.0, span_m=2.2, chord_m=0.28, mass_kg=5.0)</pre>
+        </div>
+      </div>
+
+      <div class="note-box audience-boundary">
+        <strong>Dürüst Fiziksel Sınırlar (Kapsam Beyanı):</strong>
+        (1) Yalnızca parametrik <strong>NACA 4-haneli sabit kanatlı İHA</strong> geometrisi çözer; dışarıdan özel <code>.step</code>/<code>.stl</code> gövde ithal etmez.
+        (2) Dahili 3B <code>D3Q19</code> (<code>72×32×56</code>, <code>Re_3D ≈ 31</code>) 4 saniyede makro 3B iz ve Q-kriteri yapılarını çözer; sertifikasyonluk yüksek-Re 3B RANS CFD (OpenFOAM / ANSYS Fluent) yerine geçmez — yüksek-Re sürükleme için aynı rapordaki XFOIL Panel+BL ve 3B VLM verisi esastır.
+        (3) 6-DOF kapalı çevrim otopilot/rüzgar kontrol simülatörü (PX4 / ArduPilot SITL) değildir.
+      </div>
+    </section>
+
     <!-- 3. KANONİK YASALAR -->
     <section id="sec-laws" class="section">
       <h1>Kanonik Yasalar Kataloğu</h1>
-      <p>37 fizik, nükleer, elektrokimya, yarı iletken, kırılma/triboloji, hidroloji/jeoteknik, fotometri, malzeme bilimi, akışkanlar, termodinamik, optik, akustik, kontrol, astrofizik, havacılık ve biyomekanik disiplinini kapsayan 367 SSOT denklemi. Her kayıt <code>dim(LHS) == dim(RHS)</code>, ≥3 kaynak (kartlarda açıkça listeli), altın sayısal çapa ve <code>Dual64</code> Jakobyen testinden geçmiştir · <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/database/canonical_laws.json" target="_blank" rel="noopener">Kaynak: database/canonical_laws.json</a></p>
+      <p>40 fizik, İHA aerodinamiği/itki/aviyonik, nükleer, elektrokimya, yarı iletken, kırılma/triboloji, hidroloji/jeoteknik, fotometri, malzeme bilimi, akışkanlar, termodinamik, optik, akustik, kontrol, astrofizik, havacılık ve biyomekanik disiplinini kapsayan 381 SSOT denklemi. Her kayıt <code>dim(LHS) == dim(RHS)</code>, ≥3 kaynak (kartlarda açıkça listeli), altın sayısal çapa ve <code>Dual64</code> Jakobyen testinden geçmiştir · <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/database/canonical_laws.json" target="_blank" rel="noopener">Kaynak: database/canonical_laws.json</a></p>
 
       <div class="controls-row">
         <input id="lawSearch" class="input grow" type="search" placeholder="Yasa adı, ID, denklem veya sembol ara (kısayol: / veya Ctrl+K)...">
@@ -429,7 +488,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
     <!-- 4. Z7 SEMBOL ONTOLOJİSİ -->
     <section id="sec-ontology" class="section">
       <h1>Z⁷ Sembol Ontolojisi</h1>
-      <p>Kanonik yasalarda kullanılan 618 tekil sembolün 7 temel SI ekseni <code>[M, L, T, I, Θ, N, J]</code> boyut vektörü ve yasa grafı bağlantıları · <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/database/ONTOLOGY.json" target="_blank" rel="noopener">Kaynak: database/ONTOLOGY.json</a></p>
+      <p>Kanonik yasalarda kullanılan 658 tekil sembolün 7 temel SI ekseni <code>[M, L, T, I, Θ, N, J]</code> boyut vektörü ve yasa grafı bağlantıları · <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/database/ONTOLOGY.json" target="_blank" rel="noopener">Kaynak: database/ONTOLOGY.json</a></p>
 
       <div class="controls-row">
         <input id="ontSearch" class="input grow" type="search" placeholder="Sembol, boyut adı veya yasa ID ara...">
@@ -485,12 +544,12 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
     <!-- 6. MALZEMELER + INTERACTIVE ASHBY SCATTER PLOT -->
     <section id="sec-materials" class="section">
       <h1>Yapısal &amp; Termal Koruma Malzemeleri</h1>
-      <p>80 havacılık, yapısal/inşaat, elastomer, elektriksel/manyetik, biyomedikal implant, süperalaşım, refrakter, teknik seramik, yarı iletken/optik, polimer, UHTC ve ablatif TPS malzemesi (17 Ashby kategorisi, her biri ≥3 kaynak). Grafikte herhangi bir noktanın üzerine gelin veya tabloda vurgulamak için tıklayın · <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/database/materials.json" target="_blank" rel="noopener">Kaynak: database/materials.json</a></p>
+      <p>88 havacılık, İHA gövde (CFRP, GFRP, Balsa, EPO/EPP, Rohacell, PA12-CF15), yapısal/inşaat, elastomer, elektriksel/manyetik, biyomedikal implant, süperalaşım, refrakter, teknik seramik, yarı iletken/optik, polimer, UHTC ve ablatif TPS malzemesi (18 Ashby kategorisi, her biri ≥3 kaynak). Grafikte herhangi bir noktanın üzerine gelin veya tabloda vurgulamak için tıklayın · <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/database/materials.json" target="_blank" rel="noopener">Kaynak: database/materials.json</a></p>
 
       <div class="chart-card">
         <div class="chart-head">
           <div>
-            <strong style="font-size:0.9rem;">Etkileşimli Ashby Performans Haritası (80 SSOT Malzemesi)</strong>
+            <strong style="font-size:0.9rem;">Etkileşimli Ashby Performans Haritası (88 SSOT Malzemesi)</strong>
             <div class="mono" style="font-size:0.72rem;color:var(--text-dim);">X: Yoğunluk ρ (kg/m³, log) · Y: Seçili eksen (noktaya tıkla → tabloda vurgula)</div>
           </div>
           <div class="mini-tabs" role="tablist" aria-label="Ashby Y ekseni">
@@ -499,7 +558,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
           </div>
         </div>
         <div class="ashby-wrap">
-          <svg id="ashbySvg" class="ashby-svg" viewBox="0 0 680 310" role="img" aria-label="80 malzeme Ashby yoğunluk ve dayanım dağılım grafiği"></svg>
+          <svg id="ashbySvg" class="ashby-svg" viewBox="0 0 680 310" role="img" aria-label="88 malzeme Ashby yoğunluk ve dayanım dağılım grafiği"></svg>
           <div id="ashbyHud" class="ashby-hud"></div>
         </div>
       </div>
@@ -539,7 +598,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
     <!-- 7. MCP SUNUCUSU -->
     <section id="sec-mcp" class="section">
       <h1>Model Context Protocol Sunucusu (<code>kmath-mcp</code>)</h1>
-      <p>Çevrimdışı çalışan 15 deterministik MCP aracı. Dış ağ isteği yapmaz; tüm giriş dizeleri sıfır-<code>eval</code> AST beyaz-listesinden geçer.</p>
+      <p>Çevrimdışı çalışan 16 deterministik MCP aracı (yeni <code>kmath_flow_sim</code> 3B İHA CFD aracı dahil). Dış ağ isteği yapmaz; tüm giriş dizeleri sıfır-<code>eval</code> AST beyaz-listesinden geçer.</p>
 
       <div class="disclaimer-box" style="margin:12px 0 16px;" role="note" aria-label="MCP Sorumluluk Reddi">
         <strong>MCP Kullanım &amp; Sorumluluk Reddi:</strong> <code>kmath-mcp</code> sunucusunu Claude, Cursor, Windsurf veya özel yapay zekâ ajanlarına bağlamak tamamen kullanan kişi, grup veya kurumun kendi tercihidir. Çıktıların doğrulanması, üretime alınması ve mevzuata uyumu münhasıran kullanıcıya aittir; geliştirici hiçbir yasal veya mali sorumluluk kabul etmez (<a href="https://github.com/imza464-cmyk/citadel-math/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">DISCLAIMER.md</a>).
@@ -663,8 +722,8 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
             <tr><td>WGS84 ISS LEO RAAN Drift</td><td class="mono">~ -4.998°/gün (NORAD)</td><td class="mono">J2OrbitalModel</td><td><span class="tag ok">-4.9979°/gün PASS</span></td></tr>
             <tr><td>Lambert Transferi (Curtis Örnek 5.2 &amp; 90° LEO)</td><td class="mono">v₁=[-5.9925, 1.9254, 3.2456] km/s · ε &amp; h</td><td class="mono">astrodynamics.rs (4 test)</td><td><span class="tag ok">&lt; 2 m/s · korunum &lt; 1e-10</span></td></tr>
             <tr><td>IEEE 1788-2015 Interval64 Bağımsız Kahinleri</td><td class="mono">25.000+ tam ikili BigInt + 80-basamak Decimal</td><td class="mono">interval.rs (11) &amp; test_interval_oracle.py</td><td><span class="tag ok">0/1-ULP · float_roundtrip PASS</span></td></tr>
-            <tr><td>Modüler Rust Birim Test Dağılımı (16/18 Modül)</td><td class="mono">proof_kernel:24 · interval:11 · buckingham/dim/lib:5 · ast/astro/cad/mat/pareto/bounds:4 · codegen/epistemic/graph:3 · const/sim:1</td><td class="mono">cargo test --lib</td><td><span class="tag ok">85/85 Rust Testi PASS</span></td></tr>
-            <tr><td>MCP Güvenlik, Paketleme &amp; 80-Basamak Oracle</td><td class="mono">11 RCE + ikili/wheel + canlı Rust oracle</td><td class="mono">tests/test_mcp_security.py + oracle</td><td><span class="tag ok">13/13 Python Testi · 0 eval()</span></td></tr>
+            <tr><td>Modüler Rust Birim &amp; Entegrasyon Testleri (21/23 Modül)</td><td class="mono">proof_kernel:24 · interval:11 · flow/cfd3d/panel_bl/vlm3d/prop:11 · diğer modüller:48 + 5 entegrasyon</td><td class="mono">cargo test</td><td><span class="tag ok">99/99 Rust Testi PASS</span></td></tr>
+            <tr><td>MCP 16 Araç, Güvenlik &amp; 80-Basamak Oracle</td><td class="mono">16 MCP + 11 RCE + ikili/wheel + canlı Rust oracle</td><td class="mono">unittest discover -s tests</td><td><span class="tag ok">35/35 Python Testi · 0 eval()</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -719,20 +778,20 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
   <dialog id="cmdPalette" class="cmd-dialog" aria-label="SSOT Küresel Arama Paleti">
     <div class="cmd-input-row">
       <span class="mono" style="color:var(--accent);font-weight:700;">⌘</span>
-      <input id="cmdInput" class="cmd-input" type="search" placeholder="367 yasa, 618 sembol, 355 CODATA, 80 malzeme veya 15 MCP aracında ara…" autocomplete="off" spellcheck="false">
+      <input id="cmdInput" class="cmd-input" type="search" placeholder="381 yasa, 658 sembol, 355 CODATA, 88 malzeme veya 16 MCP aracında ara…" autocomplete="off" spellcheck="false">
       <kbd>ESC</kbd>
     </div>
     <div id="cmdResults" class="cmd-results" role="listbox"></div>
     <div class="cmd-foot">
       <span><kbd>↑</kbd> <kbd>↓</kbd> gezin · <kbd>Enter</kbd> git</span>
-      <span id="cmdCount">1.225 SSOT kaydı indekslendi</span>
+      <span id="cmdCount">1.498 SSOT kaydı indekslendi</span>
     </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script src="../data/ssot_bundle.js?v=527b600fef"></script>
-  <script src="../app.js?v=a1ebd07f99"></script>
+  <script src="../data/ssot_bundle.js?v=1cbeab32c4"></script>
+  <script src="../app.js?v=2c3e853a8f"></script>
 </body>
 </html>

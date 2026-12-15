@@ -23,15 +23,20 @@ PAGES = {
         "Z⁷ Boyut Analizi Stüdyosu — Canlı Fizik Formül Doğrulama | Citadel-Math",
         "Formülünüzü yazın, Z⁷ SI boyut kalkanı birim ve boyut tutarsızlığını anında yakalasın. Tarayıcıda çalışan canlı boyutsal analiz motoru.",
     ),
+    "uavflow": (
+        "iha-3d-cfd",
+        "3D İHA Aerodinamik, Hacimsel CFD & Canlı Stüdyo (kmath flow) | Citadel-Math",
+        "Saf Rust XFOIL Panel+BL, 3B VLM + Biot-Savart kanat ucu girdapları, QPROP BEMT, 2B/3B D3Q19 LBM, STL/VTK ihracı ve canlı WebGL2 3B İHA demosu.",
+    ),
     "laws": (
         "fizik-yasalari",
-        "367 Kanonik Fizik Yasası Kataloğu — Formül, Boyut ve Rejim | Citadel-Math",
-        "37 disipline yayılmış, Z⁷ boyut doğrulamalı 367 kanonik fizik yasası. Mekanik, termodinamik, elektromanyetizma, akışkanlar ve daha fazlası; aranabilir ve filtrelenebilir.",
+        "381 Kanonik Fizik Yasası Kataloğu — Formül, Boyut ve Rejim | Citadel-Math",
+        "40 disipline yayılmış, Z⁷ boyut doğrulamalı 381 kanonik fizik yasası. Mekanik, İHA aerodinamiği, termodinamik, elektromanyetizma ve daha fazlası.",
     ),
     "ontology": (
         "z7-sembol-ontolojisi",
-        "Z⁷ Fiziksel Sembol Ontolojisi — 618 Sembol ve SI Boyutları | Citadel-Math",
-        "618 fiziksel sembolün SI boyut vektörleri (Z⁷), birimleri ve anlamları. Boyutsal analiz için tekil doğruluk kaynağı.",
+        "Z⁷ Fiziksel Sembol Ontolojisi — 658 Sembol ve SI Boyutları | Citadel-Math",
+        "658 fiziksel sembolün SI boyut vektörleri (Z⁷), birimleri ve anlamları. Boyutsal analiz için tekil doğruluk kaynağı.",
     ),
     "codata": (
         "nist-codata-sabitleri",
@@ -40,13 +45,13 @@ PAGES = {
     ),
     "materials": (
         "muhendislik-malzemeleri",
-        "Mühendislik Malzemeleri Veritabanı — 80 Malzeme, Ashby Grafiği | Citadel-Math",
-        "80 mühendislik ve termal koruma malzemesinin mekanik ve termal özellikleri. Kategori filtresi, sıralama ve Ashby grafiği.",
+        "Mühendislik Malzemeleri Veritabanı — 88 Malzeme, Ashby Grafiği | Citadel-Math",
+        "88 havacılık, İHA gövde, yapısal ve termal koruma malzemesinin mekanik ve termal özellikleri. Kategori filtresi, sıralama ve Ashby grafiği.",
     ),
     "mcp": (
         "kmath-mcp-sunucusu",
-        "kmath MCP Sunucusu — 15 Araçlı Çevrimdışı Fizik MCP (Claude, Cursor) | Citadel-Math",
-        "Claude Desktop, Cursor ve Windsurf için 15 araçlı deterministik fizik ve matematik MCP sunucusu. Docker, uvx ve yerel Python kurulumu; sıfır internet.",
+        "kmath MCP Sunucusu — 16 Araçlı Çevrimdışı Fizik & İHA MCP | Citadel-Math",
+        "Claude Desktop, Cursor ve Windsurf için 16 araçlı deterministik fizik, boyut analizi ve 3B İHA CFD MCP sunucusu. Docker, uvx ve yerel Python kurulumu.",
     ),
     "benchmarks": (
         "performans-ve-indir",
@@ -94,6 +99,8 @@ def build_page(src: str, sec: str, slug: str, title: str, desc: str) -> str:
     doc = doc.replace('href="./styles.css', 'href="../styles.css')
     doc = doc.replace('src="./data/ssot_bundle.js', 'src="../data/ssot_bundle.js')
     doc = doc.replace('src="./app.js', 'src="../app.js')
+    doc = doc.replace('src="./uav-3d-preview.png', 'src="../uav-3d-preview.png')
+    doc = doc.replace('href="./uav-3d-studio/', 'href="../uav-3d-studio/')
 
     # Bölümü statik olarak aktif yap (JS'siz tarayıcı/bot da doğru içeriği görsün).
     doc = doc.replace('<section id="sec-overview" class="section active">', '<section id="sec-overview" class="section">')

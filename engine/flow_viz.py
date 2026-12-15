@@ -361,7 +361,7 @@ def render_flow_html(data: Dict[str, Any], live_mode: bool = False) -> str:
 (() => {{
 "use strict";
 const D = {safe_json};
-const LIVE_MODE = {live_js_flag} || window.location.protocol.startsWith("http");
+const LIVE_MODE = {live_js_flag};
 const U = D.uav || {{}};
 const PB = U.panel_bl || {{}}, PR = U.propulsion || {{}}, VLM = U.vlm3d || {{}}, C3 = D.cfd3d || null;
 const nx = D.nx, ny = D.ny;
