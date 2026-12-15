@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License.
 """
-slop_audit.py v2.0 — Research-Backed Anti-AI-Slop Auditor & Scalable Web Corpus Scanner.
+slop_audit.py v2.1 — Research-Backed Anti-AI-Slop Auditor & Scalable Web Corpus Scanner.
 
 Synthesizes 32 deterministic detectors across 5 dimensions (Visual/CSS, Layout/DOM,
 Peer-Reviewed Excess Lexicon [EN+TR], Rhetorical/Stylometric Burstiness, and Startup Padding)
@@ -27,11 +27,18 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import glob
+import gzip
+import importlib.util
 import json
 import math
+import os
 import re
+import shutil
 import statistics
+import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -48,7 +55,126 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-USER_AGENT = "CitadelSlopAudit/2.0 (+https://github.com/imza464-cmyk/citadel-math)"
+USER_AGENT = "CitadelSlopAudit/2.1 (+https://github.com/imza464-cmyk/citadel-math)"
+
+_BROWSER_SEMAPHORE = threading.Semaphore(2)
+_CACHED_BROWSER: Optional[Tuple[str, bool]] = None  # (executable_path, needs_headless_new_flag)
+_BROWSER_LOOKED_UP = False
+
+BOT_CHALLENGE_RE = re.compile(
+    r"(?:<title>\s*(?:Just\s+a\s+moment|Attention\s+Required|Access\s+Denied|403\s+Forbidden|Are\s+you\s+a\s+robot|Security\s+Check)[^<]*</title>"
+    r"|cf-turnstile|cdn-cgi/challenge-platform|Verify\s+you\s+are\s+human|Checking\s+your\s+browser\s+before\s+accessing|hcaptcha-box|g-recaptcha)",
+    re.IGNORECASE,
+)
+
+
+def is_bot_challenge(html_raw: str) -> bool:
+    """Detects anti-bot / CAPTCHA / Cloudflare challenge gates so the crawler stops politely instead of mislabeling."""
+    head = html_raw[:35000]
+    if BOT_CHALLENGE_RE.search(head):
+        # Avoid false triggers on long real pages that merely embed a contact-form recaptcha
+        if len(html_raw) < 90000 or re.search(r"<title>\s*(?:Just\s+a\s+moment|Attention\s+Required|Access\s+Denied)", head, re.I):
+            return True
+    return False
+
+
+def find_headless_browser() -> Optional[Tuple[str, bool]]:
+    """Auto-discovers a local Chromium headless shell, Chromium, Chrome, or Edge binary (zero pip dependencies)."""
+    global _CACHED_BROWSER, _BROWSER_LOOKED_UP
+    if _BROWSER_LOOKED_UP:
+        return _CACHED_BROWSER
+    _BROWSER_LOOKED_UP = True
+
+    # 1. Playwright-bundled chrome-headless-shell (fastest, cleanest --dump-dom)
+    home = Path.home()
+    local_app = Path(os.environ.get("LOCALAPPDATA", str(home)))
+    shell_globs = [
+        str(local_app / "ms-playwright" / "chromium_headless_shell-*" / "chrome-headless-shell-win64" / "chrome-headless-shell.exe"),
+        str(home / ".cache" / "ms-playwright" / "chromium_headless_shell-*" / "chrome-*" / "chrome-headless-shell"),
+    ]
+    for pat in shell_globs:
+        matches = sorted(glob.glob(pat), reverse=True)
+        if matches and Path(matches[0]).is_file():
+            _CACHED_BROWSER = (matches[0], False)
+            return _CACHED_BROWSER
+
+    # 2. PATH binaries
+    for name, needs_flag in (
+        ("chrome-headless-shell", False),
+        ("chromium", True),
+        ("chromium-browser", True),
+        ("google-chrome", True),
+        ("msedge", True),
+    ):
+        found = shutil.which(name)
+        if found:
+            _CACHED_BROWSER = (found, needs_flag)
+            return _CACHED_BROWSER
+
+    # 3. Standard Windows installation paths
+    win_candidates = [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    ]
+    for cand in win_candidates:
+        if Path(cand).is_file():
+            _CACHED_BROWSER = (cand, True)
+            return _CACHED_BROWSER
+    return None
+
+
+def render_dom_headless(url: str, timeout: float = 12.0) -> Optional[str]:
+    """Renders JS-hydrated DOM using Python Playwright (if installed) or native headless Chromium/Edge."""
+    # Optional Python Playwright path
+    if importlib.util.find_spec("playwright") is not None:
+        with _BROWSER_SEMAPHORE:
+            try:
+                from playwright.sync_api import sync_playwright  # type: ignore
+
+                with sync_playwright() as p:
+                    browser = p.chromium.launch(headless=True, args=["--disable-gpu", "--no-sandbox"])
+                    try:
+                        page = browser.new_page(user_agent=USER_AGENT)
+                        page.goto(url, wait_until="networkidle", timeout=int(timeout * 1000))
+                        return page.content()
+                    finally:
+                        browser.close()
+            except Exception:
+                pass
+
+    browser_info = find_headless_browser()
+    if not browser_info:
+        return None
+    exe, needs_headless_new = browser_info
+    cmd = [exe]
+    if needs_headless_new:
+        cmd.append("--headless=new")
+    cmd.extend([
+        "--disable-gpu",
+        "--no-sandbox",
+        "--disable-extensions",
+        "--disable-background-networking",
+        f"--timeout={int(min(timeout, 10.0) * 1000)}",
+        "--dump-dom",
+        url,
+    ])
+    with _BROWSER_SEMAPHORE:
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                timeout=timeout + 4.0,
+                check=False,
+            )
+            if proc.stdout and len(proc.stdout) > 200:
+                return proc.stdout.decode("utf-8", errors="replace")
+        except subprocess.TimeoutExpired:
+            return None
+        except Exception:
+            return None
+    return None
 
 
 @dataclass
@@ -392,31 +518,62 @@ def analyze_document(
         "Noktalı ızgara arka planı veya yüzen blur-3xl neon baloncuklarını kaldır; düz zemin kullan.",
     )
 
-    # 5. Glassmorphism + oversized border-radius
-    has_glass = bool(re.search(r"backdrop-filter\s*:\s*blur|backdrop-blur-(?:md|lg|xl|2xl)", html_raw + combined_css, re.I))
-    has_big_rad = bool(re.search(r"rounded-(?:2xl|3xl)|border-radius\s*:\s*(?:2[0-9]|3[0-9])px", html_raw + combined_css, re.I))
-    if has_glass and has_big_rad:
+    # 5. Glassmorphism + oversized border-radius (require co-occurrence on SAME element or SAME CSS block — avoids Docusaurus/Tailwind utility false positives)
+    same_el_glass = any(
+        re.search(r"\bbackdrop-blur(?:-(?:sm|md|lg|xl|2xl))?\b", cls_attr)
+        and re.search(r"\brounded-(?:xl|2xl|3xl)\b", cls_attr)
+        for cls_attr in insp.all_class_attrs
+    )
+    same_block_glass = False
+    if not same_el_glass:
+        for m in re.finditer(r"([^{};]{0,120})\{([^{}]{10,700})\}", combined_css, re.I):
+            sel, body = m.group(1), m.group(2)
+            if re.search(r"\b(?:nav|header|topbar|navbar|modal-backdrop)\b", sel, re.I):
+                continue
+            if re.search(r"backdrop-filter\s*:\s*blur", body, re.I) and re.search(
+                r"border-radius\s*:\s*(?:1[6-9]|2[0-9]|3[0-9])px", body, re.I
+            ):
+                same_block_glass = True
+                break
+    if same_el_glass or same_block_glass:
         add(
             "VIS_GLASSMORPHISM_MAX_RADIUS",
             "visual",
             8,
             source_label,
             1,
-            "backdrop-blur + rounded-2xl/3xl cam efekti kombinasyonu tespit edildi",
-            "Glassmorphism bulanıklığını ve aşırı yuvarlatılmış 24px+ kart köşelerini sadeleştir.",
+            "Aynı kart/blok üzerinde backdrop-blur + yüksek border-radius (rounded-xl/2xl/3xl) cam efekti",
+            "Glassmorphism bulanıklığını ve aşırı yuvarlatılmış 20px+ kart köşelerini sadeleştir.",
         )
 
-    # 6. Colored left-border card spam
-    left_b = re.findall(r"border-left\s*:\s*[3-6]px\s+solid|border-l-[48]\s+border-", html_raw + combined_css, re.I)
-    if len(left_b) >= 4:
+    # 6. Colored left-border card spam (excludes Markdown/Sphinx/MkDocs blockquote & admonition rules)
+    tw_left_cards = sum(
+        1
+        for cls_attr in insp.all_class_attrs
+        if re.search(r"\bborder-l-[48]\b", cls_attr)
+        and re.search(
+            r"\bborder-(?:indigo|purple|violet|blue|cyan|emerald|amber|pink|rose|teal|sky|fuchsia)-\d{2,3}\b",
+            cls_attr,
+        )
+    )
+    css_card_left = 0
+    for m in re.finditer(r"([^{};]{1,120})\{([^{}]{5,500})\}", combined_css, re.I):
+        sel, body = m.group(1), m.group(2)
+        if re.search(r"blockquote|admonition|alert|note|tip|warning|caution|diff|code|pre|toc|sidebar|nav", sel, re.I):
+            continue
+        if re.search(r"\b(?:card|feature|callout|bento|highlight|metric|stat|panel)\b", sel, re.I) and re.search(
+            r"border-left\s*:\s*[3-6]px\s+solid", body, re.I
+        ):
+            css_card_left += 1
+    if tw_left_cards >= 3 or css_card_left >= 3:
         add(
             "VIS_COLORED_LEFT_BORDER_CARD",
             "visual",
             6,
             source_label,
             1,
-            f"{len(left_b)} adet kalın sol-kenarlıklı vurgulu kart kuralı",
-            "Her bloğa renkli sol şerit (border-left: 4px) koyma; tipografi ve boşlukla hiyerarşi kur.",
+            f"{max(tw_left_cards, css_card_left)} adet kalın renkli sol-kenarlıklı vurgulu kart kuralı",
+            "Her özellik kartına renkli sol şerit (border-left: 4px) koyma; tipografi ve boşlukla hiyerarşi kur.",
         )
 
     # 7. Tinted rounded-square icon tiles
@@ -844,33 +1001,81 @@ def fetch_url_bytes(url: str, timeout: float = 8.0, max_bytes: int = 1_500_000) 
         headers={
             "User-Agent": USER_AGENT,
             "Accept": "text/html,text/css;q=0.9,*/*;q=0.5",
+            "Accept-Encoding": "gzip",
             "Accept-Language": "en-US,en;q=0.9,tr;q=0.8",
         },
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read(max_bytes)
+        data = resp.read(max_bytes)
+        if resp.headers.get("Content-Encoding", "").lower() == "gzip":
+            try:
+                data = gzip.decompress(data)[:max_bytes]
+            except Exception:
+                pass
+        return data
 
 
-def audit_live_url(url: str, timeout: float = 8.0, fetch_css: bool = True) -> Dict[str, object]:
-    """Fetches a live webpage (+ up to 3 same-origin/CDN CSS sheets) and runs the 32-rule auditor."""
+def _fetch_linked_css(url: str, html_raw: str, timeout: float) -> List[Tuple[str, str]]:
+    css_sources: List[Tuple[str, str]] = []
+    insp = StructuredHTMLInspector()
+    insp.feed(html_raw)
+    for href in insp.stylesheet_hrefs[:3]:
+        if "fonts.googleapis.com" in href or "katex" in href:
+            continue
+        css_url = urllib.parse.urljoin(url, href)
+        try:
+            cbytes = fetch_url_bytes(css_url, timeout=min(5.0, timeout), max_bytes=600_000)
+            css_sources.append((href.split("/")[-1][:40] or "style.css", cbytes.decode("utf-8", errors="replace")))
+        except Exception:
+            pass
+    return css_sources
+
+
+def audit_live_url(
+    url: str,
+    timeout: float = 8.0,
+    fetch_css: bool = True,
+    render_mode: str = "off",
+) -> Dict[str, object]:
+    """Fetches a live webpage (+ up to 3 CSS sheets) and runs the 32-rule auditor.
+
+    render_mode:
+      - 'off'    : Fast static HTTP fetch only (best for 1,000+ URL batch crawls).
+      - 'auto'   : Static HTTP first; upgrades to headless Chromium/Playwright only when HTML is a thin JS SPA shell.
+      - 'always' : Renders JS-hydrated DOM via headless Chromium/Playwright directly.
+    """
     t0 = time.perf_counter()
+    rendered_js = False
     try:
-        raw = fetch_url_bytes(url, timeout=timeout)
-        html_raw = raw.decode("utf-8", errors="replace")
-        css_sources: List[Tuple[str, str]] = []
-        if fetch_css:
-            insp = StructuredHTMLInspector()
-            insp.feed(html_raw)
-            for href in insp.stylesheet_hrefs[:3]:
-                if "fonts.googleapis.com" in href or "katex" in href:
-                    continue
-                css_url = urllib.parse.urljoin(url, href)
-                try:
-                    cbytes = fetch_url_bytes(css_url, timeout=min(5.0, timeout), max_bytes=600_000)
-                    css_sources.append((href.split("/")[-1][:40] or "style.css", cbytes.decode("utf-8", errors="replace")))
-                except Exception:
-                    pass
+        html_raw = ""
+        if render_mode == "always":
+            dom = render_dom_headless(url, timeout=max(timeout, 10.0))
+            if dom:
+                html_raw = dom
+                rendered_js = True
+        if not html_raw:
+            raw = fetch_url_bytes(url, timeout=timeout)
+            html_raw = raw.decode("utf-8", errors="replace")
+
+        if is_bot_challenge(html_raw):
+            return {
+                "status": "blocked",
+                "url": url,
+                "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "error": "Anti-bot / CAPTCHA challenge gate detected (respected, not bypassed)",
+            }
+
+        css_sources = _fetch_linked_css(url, html_raw, timeout) if fetch_css else []
         score, findings, meta = analyze_document(html_raw, css_sources, source_label=url)
+
+        if render_mode == "auto" and bool(meta.get("spa_thin_html")) and not rendered_js:
+            dom = render_dom_headless(url, timeout=max(timeout, 10.0))
+            if dom and not is_bot_challenge(dom):
+                rendered_js = True
+                css_sources = _fetch_linked_css(url, dom, timeout) if fetch_css else []
+                score, findings, meta = analyze_document(dom, css_sources, source_label=url)
+
+        meta["rendered_js"] = rendered_js
         return {
             "status": "ok",
             "url": url,
@@ -888,13 +1093,21 @@ def audit_live_url(url: str, timeout: float = 8.0, fetch_css: bool = True) -> Di
         }
 
 
-def run_batch_crawl(urls: List[str], workers: int, timeout: float, out_jsonl: Optional[Path]) -> List[Dict[str, object]]:
+def run_batch_crawl(
+    urls: List[str],
+    workers: int,
+    timeout: float,
+    out_jsonl: Optional[Path],
+    render_mode: str = "off",
+) -> List[Dict[str, object]]:
     """Polite concurrent scanner capable of auditing hundreds or thousands of URLs with streaming JSONL output."""
+    # Deduplicate preserving order
+    deduped = list(dict.fromkeys(urls))
     results: List[Dict[str, object]] = []
     out_f = open(out_jsonl, "w", encoding="utf-8") if out_jsonl else None
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(24, workers))) as pool:
-            futs = {pool.submit(audit_live_url, u, timeout, True): u for u in urls}
+            futs = {pool.submit(audit_live_url, u, timeout, True, render_mode): u for u in deduped}
             for fut in concurrent.futures.as_completed(futs):
                 rec = fut.result()
                 results.append(rec)
@@ -909,7 +1122,7 @@ def run_batch_crawl(urls: List[str], workers: int, timeout: float, out_jsonl: Op
 
 def print_single_report(score: int, findings: List[SlopFinding], meta: Dict[str, object]) -> None:
     print("=" * 76)
-    print(f"SLOP AUDIT v2.0 (32 rules): {meta['target']}")
+    print(f"SLOP AUDIT v2.1 (32 rules): {meta['target']}")
     dims = meta["dimension_scores"]
     print(
         f"Score: {score}/100 | Verdict: {meta['verdict']} | Findings: {len(findings)} | "
@@ -933,7 +1146,7 @@ def print_single_report(score: int, findings: List[SlopFinding], meta: Dict[str,
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="slop_audit",
-        description="Citadel Anti-AI-Slop v2.0 — 32-Rule Website, CSS & Copy Auditor + Concurrent Web Corpus Crawler",
+        description="Citadel Anti-AI-Slop v2.1 — 32-Rule Website, CSS & Copy Auditor + Concurrent Web Corpus Crawler + Headless CSR Render",
     )
     parser.add_argument("target", nargs="?", help="Local site directory or HTML file path")
     parser.add_argument("--url", help="Audit a single live HTTP/HTTPS URL (+ linked stylesheets)")
@@ -943,6 +1156,12 @@ def main() -> None:
     parser.add_argument("--benchmark", help="Labeled JSON file {'human_engineering': [...], 'modern_saas_and_ai': [...]}")
     parser.add_argument("--workers", type=int, default=8, help="Concurrent workers for --crawl / --benchmark (default: 8)")
     parser.add_argument("--timeout", type=float, default=8.0, help="Per-URL HTTP timeout seconds (default: 8.0)")
+    parser.add_argument(
+        "--render",
+        choices=("off", "auto", "always"),
+        default="off",
+        help="Headless JS rendering for CSR SPAs: off (fast HTTP), auto (upgrade thin SPA HTML), always (default: off)",
+    )
     parser.add_argument("--out", help="Optional JSONL output path for --crawl / --benchmark")
     parser.add_argument("--max-score", type=int, default=15, help="Max passing slop score for CI exit code (default: 15)")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
@@ -954,8 +1173,9 @@ def main() -> None:
         report: Dict[str, object] = {}
         rule_freq: Counter[str] = Counter()
         for gname, urls in groups.items():
-            recs = run_batch_crawl(urls, args.workers, args.timeout, None)
+            recs = run_batch_crawl(urls, args.workers, args.timeout, None, render_mode=args.render)
             ok = [r for r in recs if r["status"] == "ok"]
+            blocked = sum(1 for r in recs if r["status"] == "blocked")
             scores = [int(r["meta"]["slop_score"]) for r in ok]
             for r in ok:
                 for rid in r["rules"]:
@@ -965,6 +1185,7 @@ def main() -> None:
             report[gname] = {
                 "scanned": len(urls),
                 "ok": len(ok),
+                "blocked": blocked,
                 "mean_score": mean_s,
                 "median_score": med_s,
                 "clean_pct": round(100.0 * sum(1 for s in scores if s <= 15) / max(1, len(scores)), 1),
@@ -980,11 +1201,11 @@ def main() -> None:
             print(json.dumps({"benchmark": report, "top_rules": rule_freq.most_common(15)}, indent=2, ensure_ascii=False))
             return
         print("=" * 76)
-        print("EMPIRICAL LIVE-WEB BENCHMARK (SLOP AUDIT v2.0)")
+        print("EMPIRICAL LIVE-WEB BENCHMARK (SLOP AUDIT v2.1)")
         print("=" * 76)
         for gname, st in report.items():
             print(
-                f"[{gname}] ok={st['ok']}/{st['scanned']} | mean={st['mean_score']} | "
+                f"[{gname}] ok={st['ok']}/{st['scanned']} (blocked={st['blocked']}) | mean={st['mean_score']} | "
                 f"median={st['median_score']} | CLEAN={st['clean_pct']}% | AI_SLOP={st['slop_pct']}%"
             )
             for sc, verd, u, rls in st["sites"][:8]:
@@ -996,14 +1217,15 @@ def main() -> None:
     if args.sitemap:
         xml_txt = fetch_url_bytes(args.sitemap, timeout=args.timeout).decode("utf-8", errors="replace")
         urls = re.findall(r"<loc>\s*(https?://[^<\s]+)\s*</loc>", xml_txt, flags=re.I)[: max(1, args.limit)]
-        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None)
+        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None, render_mode=args.render)
         ok = [r for r in recs if r["status"] == "ok"]
+        blocked = sum(1 for r in recs if r["status"] == "blocked")
         scores = [int(r["meta"]["slop_score"]) for r in ok]
         rf: Counter[str] = Counter()
         for r in ok:
             rf.update(r["rules"])
         print(
-            f"Sitemap {args.sitemap}: audited {len(ok)}/{len(urls)} pages | "
+            f"Sitemap {args.sitemap}: audited {len(ok)}/{len(urls)} pages (blocked={blocked}) | "
             f"Mean={statistics.mean(scores) if scores else 0:.1f} | "
             f"CLEAN={sum(1 for s in scores if s <= 15)} | MIXED={sum(1 for s in scores if 15 < s < 40)} | "
             f"AI_SLOP={sum(1 for s in scores if s >= 40)}"
@@ -1017,14 +1239,18 @@ def main() -> None:
             for ln in Path(args.crawl).read_text(encoding="utf-8").splitlines()
             if ln.strip() and not ln.strip().startswith("#")
         ][: max(1, args.limit)]
-        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None)
+        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None, render_mode=args.render)
         ok = [r for r in recs if r["status"] == "ok"]
+        blocked = sum(1 for r in recs if r["status"] == "blocked")
+        rendered = sum(1 for r in ok if r["meta"].get("rendered_js"))
         scores = [int(r["meta"]["slop_score"]) for r in ok]
         rf: Counter[str] = Counter()
         for r in ok:
             rf.update(r["rules"])
         print(
-            f"Crawled {len(ok)}/{len(urls)} URLs | Mean={statistics.mean(scores) if scores else 0:.1f} | "
+            f"Crawled {len(ok)}/{len(urls)} URLs (blocked={blocked}, js_rendered={rendered}) | "
+            f"Mean={statistics.mean(scores) if scores else 0:.1f} | "
+            f"Median={statistics.median(scores) if scores else 0:.1f} | "
             f"CLEAN={sum(1 for s in scores if s <= 15)} | MIXED={sum(1 for s in scores if 15 < s < 40)} | "
             f"AI_SLOP={sum(1 for s in scores if s >= 40)}"
         )
@@ -1032,9 +1258,9 @@ def main() -> None:
         return
 
     if args.url:
-        rec = audit_live_url(args.url, timeout=args.timeout)
+        rec = audit_live_url(args.url, timeout=args.timeout, render_mode=args.render)
         if rec["status"] != "ok":
-            print(f"[ERROR] {rec['url']}: {rec.get('error')}", file=sys.stderr)
+            print(f"[{rec['status'].upper()}] {rec['url']}: {rec.get('error')}", file=sys.stderr)
             sys.exit(2)
         if args.json:
             print(json.dumps(rec, ensure_ascii=False, indent=2))

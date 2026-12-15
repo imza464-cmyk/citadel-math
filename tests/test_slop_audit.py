@@ -110,6 +110,30 @@ class TestSlopAuditV2(unittest.TestCase):
             self.assertLessEqual(score, 15, f"Citadel site exceeded CLEAN gate: {findings}")
             self.assertEqual(meta["verdict"], "CLEAN")
 
+    def test_bot_challenge_detected_without_bypass(self):
+        cf_html = "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>cf-turnstile</body></html>"
+        self.assertTrue(slop_audit.is_bot_challenge(cf_html))
+        self.assertFalse(slop_audit.is_bot_challenge(SYNTHETIC_HUMAN_DOC_HTML))
+
+    def test_docs_blockquote_and_unbundled_tailwind_no_false_positives(self):
+        docs_css = """
+        .navbar { backdrop-filter: blur(10px); border-radius: 2px; }
+        .avatar { border-radius: 24px; }
+        blockquote { border-left: 4px solid #3b82f6; }
+        .admonition-note { border-left: 4px solid #2563eb; }
+        .admonition-tip { border-left: 4px solid #16a34a; }
+        .admonition-warning { border-left: 4px solid #d97706; }
+        .admonition-danger { border-left: 4px solid #dc2626; }
+        """
+        score, findings, meta = slop_audit.analyze_document(
+            SYNTHETIC_HUMAN_DOC_HTML, [("docs.css", docs_css)], "docs.html"
+        )
+        rules = {f.rule_id for f in findings}
+        self.assertNotIn("VIS_GLASSMORPHISM_MAX_RADIUS", rules)
+        self.assertNotIn("VIS_COLORED_LEFT_BORDER_CARD", rules)
+        self.assertEqual(score, 0)
+        self.assertEqual(meta["verdict"], "CLEAN")
+
 
 if __name__ == "__main__":
     unittest.main()
