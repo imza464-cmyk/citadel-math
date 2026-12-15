@@ -1,28 +1,46 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License.
 """
-slop_audit.py — Deterministic Anti-AI-Slop Auditor for Engineering Websites & Docs.
+slop_audit.py v2.0 — Research-Backed Anti-AI-Slop Auditor & Scalable Web Corpus Scanner.
 
-Scans an HTML/CSS static site directory (or single index.html) for objective visual,
-structural, and copywriting fingerprints of generic LLM-generated SaaS landing pages
-("AI slop") and emits an actionable 0-100 Slop Score (0 = clean human engineering style).
+Synthesizes 32 deterministic detectors across 5 dimensions (Visual/CSS, Layout/DOM,
+Peer-Reviewed Excess Lexicon [EN+TR], Rhetorical/Stylometric Burstiness, and Startup Padding)
+informed by:
+  - Peer-reviewed excess LLM vocabulary studies: Kobak et al. (Science Advances 2024, 14M docs),
+    Liang et al. (Stanford 2024, 950k+ papers), Wikipedia:Signs of AI writing.
+  - Open-source GitHub anti-slop taxonomies: yetone/kill-ai-slop, blader/humanizer,
+    miqdadbadjuber/anti-slop, pbakaus/impeccable, Nutlope/hallmark, heydamir/unslop.
 
-Usage:
-    python scripts/slop_audit.py site/
-    python scripts/slop_audit.py site/ --max-score 15 --json
+Zero external Python dependencies (stdlib only). Supports:
+  1. Local static site / HTML audit:
+       python scripts/slop_audit.py site/
+       python scripts/slop_audit.py site/ --max-score 15 --json
+  2. Single live URL audit (fetches HTML + linked stylesheets):
+       python scripts/slop_audit.py --url https://example.com
+  3. Scalable concurrent batch crawler (hundreds/thousands of URLs -> streaming JSONL):
+       python scripts/slop_audit.py --crawl urls.txt --workers 10 --out slop_corpus.jsonl
+  4. Labeled empirical benchmark calibration:
+       python scripts/slop_audit.py --benchmark benchmark_urls.json --workers 8
 """
 
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
-import os
+import math
 import re
+import statistics
 import sys
-from dataclasses import dataclass, asdict
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+from dataclasses import asdict, dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 if sys.platform == "win32":
     try:
@@ -30,284 +48,775 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+USER_AGENT = "CitadelSlopAudit/2.0 (+https://github.com/imza464-cmyk/citadel-math)"
+
 
 @dataclass
 class SlopFinding:
     rule_id: str
-    category: str
+    dimension: str
     points: int
-    file: str
+    source: str
     line: int
     evidence: str
     fix_hint: str
 
 
-class VisibleTextExtractor(HTMLParser):
-    """Extracts human-visible text from HTML while ignoring script/style/svg/code blocks."""
+class StructuredHTMLInspector(HTMLParser):
+    """Single-pass HTML parser extracting visible prose, headings, list items, tags, and stylesheet links."""
 
     def __init__(self) -> None:
-        super().__init__()
-        self._skip = 0
-        self.chunks: List[str] = []
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._cur_tag_stack: List[str] = []
+        self._heading_buf: List[str] = []
+        self._cur_heading_tag: Optional[str] = None
+        self._li_buf: List[str] = []
+        self._li_starts_strong = False
+        self._li_seen_text = False
+        self._in_li = False
+        self._in_h1 = False
+        self._h1_buf: List[str] = []
+        self._h1_has_emphasis_child = False
+
+        self.html_attrs: Dict[str, str] = {}
+        self.stylesheet_hrefs: List[str] = []
+        self.inline_styles: List[str] = []
+        self._in_style = False
+        self._style_buf: List[str] = []
+
+        self.visible_chunks: List[str] = []
+        self.headings: List[Tuple[str, str]] = []
+        self.h1_texts: List[str] = []
+        self.h1_styled_word = False
+        self.list_items: List[Tuple[bool, str]] = []  # (starts_with_strong, text)
+        self.class_tokens: Counter[str] = Counter()
+        self.all_class_attrs: List[str] = []
+        self.card_nesting_depth = 0
+        self.nested_card_hits = 0
+        self.badge_pill_count = 0
+        self.icon_tile_count = 0
+        self.svg_count = 0
+        self.has_faq_schema = False
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
-        if tag.lower() in ("script", "style", "svg", "noscript", "template"):
-            self._skip += 1
+        tl = tag.lower()
+        ad = {k.lower(): (v or "") for k, v in attrs}
+        cls = ad.get("class", "")
+        self._cur_tag_stack.append(tl)
+
+        if tl == "html":
+            self.html_attrs = ad
+        elif tl == "link":
+            rel = ad.get("rel", "").lower()
+            href = ad.get("href", "").strip()
+            if "stylesheet" in rel and href:
+                self.stylesheet_hrefs.append(href)
+        elif tl == "style":
+            self._in_style = True
+            self._style_buf = []
+            self._skip_depth += 1
+        elif tl in ("script", "noscript", "template"):
+            self._skip_depth += 1
+        elif tl == "svg":
+            self.svg_count += 1
+            self._skip_depth += 1
+
+        if cls:
+            self.all_class_attrs.append(cls)
+            toks = cls.split()
+            for t in toks:
+                self.class_tokens[t] += 1
+            cls_l = cls.lower()
+            is_nav_ctrl = any(k in cls_l for k in ("nav-pill", "nav-item", "nav-link", "tab-pill"))
+            if not is_nav_ctrl and (
+                any(k in cls_l for k in ("badge", "pill", "chip", "eyebrow", "kicker"))
+                or (
+                    "rounded-full" in toks
+                    and any(t.startswith(("text-xs", "text-[10", "text-[11", "uppercase")) for t in toks)
+                )
+            ):
+                self.badge_pill_count += 1
+            if (
+                any(t in toks for t in ("rounded-lg", "rounded-xl", "rounded-2xl", "rounded-full"))
+                and any(t in toks for t in ("w-10", "w-12", "h-10", "h-12", "size-10", "size-12"))
+                and any(t.startswith(("bg-indigo", "bg-purple", "bg-violet", "bg-blue", "bg-cyan", "bg-emerald", "bg-primary/")) for t in toks)
+            ):
+                self.icon_tile_count += 1
+            is_card = any(
+                t in ("card", "panel-card", "bento-card", "feature-card", "audience-card")
+                or (t.startswith("rounded-") and t in ("rounded-2xl", "rounded-3xl") and "border" in toks)
+                for t in toks
+            )
+            if is_card:
+                if self.card_nesting_depth >= 1:
+                    self.nested_card_hits += 1
+                self.card_nesting_depth += 1
+
+        if tl in ("h1", "h2", "h3"):
+            self._cur_heading_tag = tl
+            self._heading_buf = []
+            if tl == "h1":
+                self._in_h1 = True
+                self._h1_buf = []
+                self._h1_has_emphasis_child = False
+        elif self._in_h1 and tl in ("span", "em", "i", "strong"):
+            cls_l = cls.lower()
+            if tl in ("em", "i") or any(k in cls_l for k in ("accent", "gradient", "highlight", "bg-clip-text", "text-transparent")):
+                self._h1_has_emphasis_child = True
+
+        if tl == "li":
+            self._in_li = True
+            self._li_buf = []
+            self._li_starts_strong = False
+            self._li_seen_text = False
+        elif self._in_li and not self._li_seen_text and tl in ("strong", "b"):
+            self._li_starts_strong = True
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.lower() in ("script", "style", "svg", "noscript", "template"):
-            self._skip = max(0, self._skip - 1)
+        tl = tag.lower()
+        if self._cur_tag_stack:
+            self._cur_tag_stack.pop()
+
+        if tl == "style":
+            self._in_style = False
+            self.inline_styles.append("".join(self._style_buf))
+            self._skip_depth = max(0, self._skip_depth - 1)
+        elif tl in ("script", "noscript", "template", "svg"):
+            self._skip_depth = max(0, self._skip_depth - 1)
+
+        if tl in ("h1", "h2", "h3") and self._cur_heading_tag == tl:
+            txt = " ".join("".join(self._heading_buf).split())
+            if txt:
+                self.headings.append((tl, txt))
+            if tl == "h1":
+                h1t = " ".join("".join(self._h1_buf).split())
+                if h1t:
+                    self.h1_texts.append(h1t)
+                if self._h1_has_emphasis_child:
+                    self.h1_styled_word = True
+                self._in_h1 = False
+            self._cur_heading_tag = None
+
+        if tl == "li" and self._in_li:
+            txt = " ".join("".join(self._li_buf).split())
+            if txt:
+                self.list_items.append((self._li_starts_strong, txt))
+            self._in_li = False
+
+        if tl in ("div", "article", "section", "aside") and self.card_nesting_depth > 0:
+            self.card_nesting_depth = max(0, self.card_nesting_depth - 1)
 
     def handle_data(self, data: str) -> None:
-        if self._skip == 0:
-            s = data.strip()
-            if s:
-                self.chunks.append(s)
+        if self._in_style:
+            self._style_buf.append(data)
+            return
+        if self._skip_depth > 0:
+            if '"FAQPage"' in data or "'FAQPage'" in data:
+                self.has_faq_schema = True
+            return
+        s = data.strip()
+        if not s:
+            return
+        self.visible_chunks.append(s)
+        if self._cur_heading_tag:
+            self._heading_buf.append(data)
+        if self._in_h1:
+            self._h1_buf.append(data)
+        if self._in_li:
+            self._li_seen_text = True
+            self._li_buf.append(data)
 
 
-def _find_line(text: str, start_idx: int) -> int:
-    return text.count("\n", 0, max(0, start_idx)) + 1
+# --- Peer-Reviewed Excess LLM Lexicons (Kobak et al. 2024, Liang et al. 2024, Wikipedia AI Cleanup) ---
+EN_TIER1_EXCESS = {
+    "delve", "delves", "delving", "tapestry", "testament", "beacon",
+    "underscore", "underscores", "underscoring", "spearhead", "spearheading",
+    "bolster", "bolstering", "garner", "garnered", "foster", "fostering",
+    "embark", "embarking", "realm", "nuanced", "multifaceted", "ever-evolving",
+    "intricate", "pivotal", "paramount", "meticulous", "meticulously",
+    "cornerstone", "testimony", "resonate", "resonates", "bustling",
+    "interplay", "showcase", "showcasing", "illuminating", "underpinning",
+}
+
+EN_SAAS_BUZZWORDS = {
+    "seamless", "seamlessly", "unleash", "supercharge", "elevate",
+    "revolutionize", "revolutionizing", "revolutionary", "game-changer",
+    "game-changing", "cutting-edge", "next-gen", "world-class",
+    "enterprise-grade", "empower", "empowering", "streamline", "streamlining",
+    "synergy", "holistic", "transformative", "effortless", "effortlessly",
+    "frictionless", "skyrocket", "turbocharge", "reimagine", "redefining",
+    "unparalleled", "bespoke", "groundbreaking", "trailblazing",
+}
+
+TR_LLM_PHRASES = [
+    r"\bhızla\s+gelişen\b",
+    r"\bönemli\s+bir\s+rol\s+oyna",
+    r"\bderinlemesine\b",
+    r"\bsonuç\s+olarak\b",
+    r"\bsorunsuz\s+bir\s+şekilde\b",
+    r"\bdevrim\s+niteliğinde\b",
+    r"\boyun\s+değiştirici\b",
+    r"\bvazgeçilmez\s+bir\b",
+    r"\byeni\s+bir\s+boyut\b",
+    r"\bkapsamlı\s+bir\s+şekilde\b",
+    r"\bgünümüz\s+dünyasında\b",
+    r"\bbenzersiz\s+bir\s+deneyim\b",
+    r"\bgüçlü\s+ve\s+esnek\b",
+    r"\bdijital\s+dönüşüm\b",
+]
+
+FORTRESS_WORDS_RE = re.compile(
+    r"\b(?:kalkan[ıiu]?|zırh[ıiu]?|mühürlü|sıfır[\s-]taviz|güvenlik\s+duvarı|"
+    r"guardrail|guardrails|firewall|fortress|unbreakable|bulletproof|armor)\b",
+    re.IGNORECASE,
+)
+
+SHALLOW_ING_RE = re.compile(
+    r",\s+(?:ensuring|highlighting|showcasing|fostering|underscoring|emphasizing|"
+    r"reflecting|demonstrating|paving\s+the\s+way|making\s+it\s+ideal\s+for|"
+    r"contributing\s+to\s+a\s+broader)\b",
+    re.IGNORECASE,
+)
+
+DECORATIVE_EMOJI_RE = re.compile(r"[🚀✨⚡🛡️🔥💡🎯🌟✅💎🧠🔮🎉📈🏆🙌]")
 
 
-def _snippet(text: str, start: int, end: int, pad: int = 32) -> str:
+def _find_line(text: str, pos: int) -> int:
+    return text.count("\n", 0, max(0, pos)) + 1
+
+
+def _snippet(text: str, start: int, end: int, pad: int = 30) -> str:
     lo = max(0, start - pad)
     hi = min(len(text), end + pad)
-    return " ".join(text[lo:hi].split())[:110]
+    return " ".join(text[lo:hi].split())[:105]
 
 
-def audit_site(target: Path) -> Tuple[int, List[SlopFinding], dict]:
-    if target.is_dir():
-        html_path = target / "index.html"
-        css_paths = sorted(target.glob("*.css"))
-    else:
-        html_path = target
-        css_paths = sorted(target.parent.glob("*.css"))
+def analyze_document(
+    html_raw: str,
+    css_sources: Sequence[Tuple[str, str]],
+    source_label: str = "index.html",
+) -> Tuple[int, List[SlopFinding], Dict[str, object]]:
+    """Core deterministic 32-rule AI-slop analyzer operating on raw HTML + CSS strings."""
+    insp = StructuredHTMLInspector()
+    insp.feed(html_raw)
 
-    if not html_path.is_file():
-        raise FileNotFoundError(f"index.html bulunamadı: {html_path}")
+    all_css_list = list(css_sources)
+    if insp.inline_styles:
+        all_css_list.append((f"{source_label}<style>", "\n".join(insp.inline_styles)))
+    combined_css = "\n".join(c for _, c in all_css_list)
+    all_classes_str = " ".join(insp.all_class_attrs)
 
-    html_raw = html_path.read_text(encoding="utf-8", errors="replace")
-    html_name = html_path.name
-    css_blobs = [(p.name, p.read_text(encoding="utf-8", errors="replace")) for p in css_paths]
-
-    ext = VisibleTextExtractor()
-    ext.feed(html_raw)
-    visible_text = " ".join(ext.chunks)
-    words = re.findall(r"\b\w+\b", visible_text, flags=re.UNICODE)
+    visible_text = " ".join(insp.visible_chunks)
+    words = re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü]+(?:-[A-Za-zÇĞİÖŞÜçğıöşü]+)?", visible_text)
+    words_lower = [w.lower() for w in words]
     word_count = max(1, len(words))
 
     findings: List[SlopFinding] = []
+    dim_points: Dict[str, int] = {"visual": 0, "layout": 0, "lexicon": 0, "rhetoric": 0, "padding": 0}
 
-    def add_match(
+    def add(rule_id: str, dim: str, pts: int, src: str, line: int, ev: str, hint: str) -> None:
+        findings.append(SlopFinding(rule_id, dim, pts, src, line, ev[:120], hint))
+        dim_points[dim] = dim_points.get(dim, 0) + pts
+
+    def match_in_sources(
         rule_id: str,
-        category: str,
-        points: int,
-        fname: str,
-        src: str,
+        dim: str,
+        pts: int,
+        sources: Sequence[Tuple[str, str]],
         pattern: str,
-        fix_hint: str,
+        hint: str,
         flags: int = re.IGNORECASE,
     ) -> bool:
-        m = re.search(pattern, src, flags)
-        if not m:
-            return False
-        findings.append(
-            SlopFinding(
-                rule_id=rule_id,
-                category=category,
-                points=points,
-                file=fname,
-                line=_find_line(src, m.start()),
-                evidence=_snippet(src, m.start(), m.end()),
-                fix_hint=fix_hint,
-            )
-        )
-        return True
+        rx = re.compile(pattern, flags)
+        for sname, stxt in sources:
+            m = rx.search(stxt)
+            if m:
+                add(rule_id, dim, pts, sname, _find_line(stxt, m.start()), _snippet(stxt, m.start(), m.end()), hint)
+                return True
+        return False
 
-    # --- Category A: Visual SaaS AI Template Clichés ---
-    add_match(
-        "SLOP_LIVE_DOT",
+    # =====================================================================
+    # DIMENSION 1 — VISUAL & CSS AI-SLOP CLICHÉS (kill-ai-slop / impeccable)
+    # =====================================================================
+    # 1. Indigo / Purple / Violet Tailwind AI gradient
+    match_in_sources(
+        "VIS_INDIGO_VIOLET_GRADIENT",
         "visual",
         10,
-        html_name,
-        html_raw,
-        r'class="[^"]*(?:live-dot|animate-pulse|pulse-dot|status-dot)[^"]*"',
-        "Yeşil yanıp sönen sahte 'canlı' nokta ve hap rozetlerini kaldır; sade metin sürüm satırı kullan.",
+        [(source_label, html_raw)] + all_css_list,
+        r"(?:from-(?:indigo|purple|violet)-[4567]00[^\n\"']*(?:to|via)-(?:purple|violet|pink|fuchsia|cyan|blue)-[4567]00|"
+        r"linear-gradient\([^)]*(?:#6366f1|#8b5cf6|#a855f7|#7c3aed|rgb\(\s*99\s*,\s*102\s*,\s*241))",
+        "Klasik Tailwind indigo->mor->camgöbeği AI gradyanını kaldır; düz tek renkli mühendislik paleti seç.",
     )
 
-    for cname, craw in css_blobs:
-        if add_match(
-            "SLOP_DOT_GRID_HERO",
+    # 2. Gradient or single-accent-word headline
+    if insp.h1_styled_word:
+        m = re.search(r"<h1[^>]*>.*?</h1>", html_raw, flags=re.IGNORECASE | re.S)
+        add(
+            "VIS_GRADIENT_HEADLINE",
             "visual",
+            9,
+            source_label,
+            _find_line(html_raw, m.start()) if m else 1,
+            f"H1 içinde vurgulu/gradyan/italik tek kelime: {(insp.h1_texts[0] if insp.h1_texts else '')[:70]}",
+            "H1 başlığında tek kelimeyi gradyana/neon renge/serif-italiğe boyama; tekdüze sakin başlık kullan.",
+        )
+    else:
+        match_in_sources(
+            "VIS_GRADIENT_HEADLINE",
+            "visual",
+            9,
+            [(source_label, html_raw)] + all_css_list,
+            r"(?:bg-clip-text[^\n\"']*text-transparent|class=\"[^\"]*(?:accent-word|gradient-text)[^\"]*\")",
+            "Başlık içinde gradyan veya vurgulu tek kelime klişesini kaldır.",
+        )
+
+    # 3. Glowing / pulsing status dot
+    match_in_sources(
+        "VIS_GLOWING_STATUS_DOT",
+        "visual",
+        9,
+        [(source_label, html_raw)],
+        r'class="[^"]*(?:live-dot|status-dot|pulse-dot|animate-pulse|animate-ping)[^"]*"',
+        "Yanıp sönen sahte 'canlı' nokta ve durum rozetlerini kaldır.",
+    )
+
+    # 4. Dot-grid hero background or floating blur-3xl aura blobs
+    match_in_sources(
+        "VIS_DOT_GRID_OR_GLOW_BLOB",
+        "visual",
+        9,
+        [(source_label, html_raw)] + all_css_list,
+        r"(?:--grid-dot|radial-gradient\([^;]{0,100}1px\s*,\s*transparent|blur-3xl[^\n\"']*opacity-(?:10|20|30)|bg-grid-)",
+        "Noktalı ızgara arka planı veya yüzen blur-3xl neon baloncuklarını kaldır; düz zemin kullan.",
+    )
+
+    # 5. Glassmorphism + oversized border-radius
+    has_glass = bool(re.search(r"backdrop-filter\s*:\s*blur|backdrop-blur-(?:md|lg|xl|2xl)", html_raw + combined_css, re.I))
+    has_big_rad = bool(re.search(r"rounded-(?:2xl|3xl)|border-radius\s*:\s*(?:2[0-9]|3[0-9])px", html_raw + combined_css, re.I))
+    if has_glass and has_big_rad:
+        add(
+            "VIS_GLASSMORPHISM_MAX_RADIUS",
+            "visual",
+            8,
+            source_label,
+            1,
+            "backdrop-blur + rounded-2xl/3xl cam efekti kombinasyonu tespit edildi",
+            "Glassmorphism bulanıklığını ve aşırı yuvarlatılmış 24px+ kart köşelerini sadeleştir.",
+        )
+
+    # 6. Colored left-border card spam
+    left_b = re.findall(r"border-left\s*:\s*[3-6]px\s+solid|border-l-[48]\s+border-", html_raw + combined_css, re.I)
+    if len(left_b) >= 4:
+        add(
+            "VIS_COLORED_LEFT_BORDER_CARD",
+            "visual",
+            6,
+            source_label,
+            1,
+            f"{len(left_b)} adet kalın sol-kenarlıklı vurgulu kart kuralı",
+            "Her bloğa renkli sol şerit (border-left: 4px) koyma; tipografi ve boşlukla hiyerarşi kur.",
+        )
+
+    # 7. Tinted rounded-square icon tiles
+    if insp.icon_tile_count >= 3:
+        add(
+            "VIS_ROUNDED_ICON_TILES",
+            "visual",
+            8,
+            source_label,
+            1,
+            f"{insp.icon_tile_count} adet renkli yuvarlak/kare ikon kutucuğu (Lucide/Heroicon klişesi)",
+            "Özellik kartlarının tepesindeki dekoratif ikon kutucuklarını kaldır.",
+        )
+
+    # 8. Badge & pill spam
+    if insp.badge_pill_count >= 10:
+        add(
+            "VIS_BADGE_PILL_SPAM",
+            "visual",
+            7,
+            source_label,
+            1,
+            f"{insp.badge_pill_count} adet hap/rozet öğesi (eyebrow/badge/pill aşırı kullanımı)",
+            "Sayfadaki rozet ve hap etiket sayısını azalt; yalnızca gerçek durum bilgisi için kullan.",
+        )
+
+    # 9. Fake macOS / decorative terminal chrome in hero
+    match_in_sources(
+        "VIS_FAKE_TERMINAL_HERO",
+        "visual",
+        8,
+        [(source_label, html_raw)] + all_css_list,
+        r"(?:browser-[a-z0-9_-]+-preview|//\s*zero-eval|#ff5f56[^;]{0,80}#ffbd2e|bg-red-500[^\n]{0,120}bg-yellow-500[^\n]{0,120}bg-green-500)",
+        "Hero içine dekoratif sahte macOS/terminal penceresi koyma; gerçek araç veya çıktı göster.",
+    )
+
+    # 10. Dark SaaS default on documentation
+    if insp.html_attrs.get("data-theme", "").lower() == "dark" or re.search(
+        r'<html[^>]*class="[^"]*\bdark\b[^"]*"', html_raw, re.I
+    ):
+        add(
+            "VIS_DARK_SAAS_DEFAULT",
+            "visual",
+            5,
+            source_label,
+            1,
+            'Varsayılan koyu tema (<html data-theme="dark"> veya class="dark")',
+            "Teknik belge/araç sitelerinde varsayılan aydınlık/kağıt tema, koyu temayı isteğe bağlı düğme yap.",
+        )
+
+    # 11. Inter-only / Space Grotesk default without typographic character (flagged only alongside other visual slop)
+    if dim_points["visual"] >= 14 and re.search(r"Space\s+Grotesk|Plus\s+Jakarta\s+Sans", html_raw + combined_css, re.I):
+        add(
+            "VIS_GENERIC_AI_FONT_STACK",
+            "visual",
+            4,
+            source_label,
+            1,
+            "Space Grotesk / Plus Jakarta Sans + görsel SaaS klişesi kombinasyonu",
+            "Şablon SaaS font eşleşmesi yerine projeye uygun sakin sistem/teknik tipografi kullan.",
+        )
+
+    # =====================================================================
+    # DIMENSION 2 — LAYOUT & COMPONENT CARGO-CULTING
+    # =====================================================================
+    # 12. Numbered 01 / 02 / 03 marketing bento markers
+    bento_hits = re.findall(r"(?:^|\s)0[1-6]\s*[·/|]\s*[A-ZÇĞİÖŞÜ]", visible_text)
+    if len(bento_hits) >= 3:
+        m = re.search(r"01\s*[·/|]", html_raw)
+        add(
+            "LAY_NUMBERED_BENTO_MARKERS",
+            "layout",
+            11,
+            source_label,
+            _find_line(html_raw, m.start()) if m else 1,
+            f"{len(bento_hits)} adet '01 · / 02 · / 03 ·' numaralı pazarlama kartı",
+            "Numaralı bento satış kartlarını kaldır; yalın teknik özet tablosu veya doğrudan örnek koy.",
+        )
+
+    # 13. Hero KPI brag strip or invented SaaS vanity stat row
+    if not match_in_sources(
+        "LAY_KPI_BRAG_STRIP",
+        "layout",
+        9,
+        [(source_label, html_raw)],
+        r'class="[^"]*(?:telemetry-grid|kpi-grid|metric-cell|stats-grid)[^"]*"',
+        "İç sayaç/test rakamlarını dev KPI övünme kutuları yapma; sakin teknik özet tablosu kullan.",
+    ):
+        vanity = re.findall(
+            r"\b(?:99\.9+%\s*(?:uptime|accuracy|sla)|10x\s*faster|100x\s*faster|10,000\+\s*(?:teams|developers|users|companies)|1M\+\s*users)\b",
+            visible_text,
+            re.I,
+        )
+        if len(vanity) >= 2:
+            add(
+                "LAY_KPI_BRAG_STRIP",
+                "layout",
+                8,
+                source_label,
+                1,
+                f"Şablon istatistik satırı: {', '.join(vanity[:4])}",
+                "Yuvarlak '10x faster / 99.99%' sloganları yerine ölçüm yöntemiyle gerçek benchmark ver.",
+            )
+
+    # 14. Cards inside cards (nested borders)
+    if insp.nested_card_hits >= 3:
+        add(
+            "LAY_CARDS_INSIDE_CARDS",
+            "layout",
+            6,
+            source_label,
+            1,
+            f"{insp.nested_card_hits} adet iç içe geçmiş kart kutusu (cards inside cards)",
+            "İç içe çift çerçeveli kartları düzleştir; ayırıcı çizgi veya boşluk kullan.",
+        )
+
+    # 15. Fake AI placeholder testimonials
+    fake_personas = re.findall(
+        r"\b(?:Sarah\s+Chen|Alex\s+Rivera|Marcus\s+Vance|Elena\s+Rostova|Emily\s+Zhang|David\s+Kim|Jane\s+Doe|John\s+Doe|Acme\s+Corp|TechCorp|InnovateCo)\b",
+        visible_text,
+    )
+    stars_rows = len(re.findall(r"★{5}|⭐{5}", visible_text))
+    if fake_personas or stars_rows >= 2:
+        add(
+            "LAY_TESTIMONIAL_CLICHE",
+            "layout",
             10,
-            cname,
-            craw,
-            r"--grid-dot|radial-gradient\([^)]*1px",
-            "Hero kutusundaki noktalı/ızgaralı koyu SaaS zemin desenini kaldır; düz kağıt veya temiz tek renk zemin kullan.",
+            source_label,
+            1,
+            f"Jenerik AI referans/yıldız klişesi: {fake_personas[:3] or f'{stars_rows}x 5-yıldız'}",
+            "Sahte persona referanslarını ve 5 yıldız şeritlerini sil; gerçek kullanıcı/vaka bağlantısı koy.",
+        )
+
+    # 16. Cookie-cutter 3-tier SaaS pricing ("Most Popular" + "Book a Demo")
+    if re.search(r"\bMost\s+Popular\b", visible_text, re.I) and re.search(
+        r"\b(?:Book\s+a\s+Demo|Contact\s+Sales|Get\s+Started\s+Free)\b", visible_text, re.I
+    ):
+        add(
+            "LAY_PRICING_MOST_POPULAR",
+            "layout",
+            6,
+            source_label,
+            1,
+            "Şablon 'Most Popular' + 'Book a Demo / Get Started Free' SaaS fiyatlandırma kalıbı",
+            "Şablon SaaS fiyatlandırma klişesini gerçek lisans/plan metniyle sadeleştir.",
+        )
+
+    # =====================================================================
+    # DIMENSION 3 — PEER-REVIEWED EXCESS LLM LEXICON (EN + TR, TF-RATE)
+    # =====================================================================
+    # 17. English Tier-1 excess academic/LLM words (Kobak 2024 / Liang 2024)
+    t1_hits = [w for w in words_lower if w in EN_TIER1_EXCESS]
+    t1_rate = (len(t1_hits) * 1000.0) / word_count
+    if len(t1_hits) >= 3 and t1_rate >= 3.0:
+        uniq = sorted(set(t1_hits))[:6]
+        add(
+            "LEX_EN_TIER1_EXCESS",
+            "lexicon",
+            min(14, 5 + len(set(t1_hits)) * 2),
+            source_label,
+            1,
+            f"{len(t1_hits)} Kobak/Liang aşırı LLM kelimesi ({t1_rate:.1f}/1k): {', '.join(uniq)}",
+            "delve/tapestry/testament/pivotal/foster gibi istatistiksel LLM kelimelerini sade fiillerle değiştir.",
+        )
+
+    # 18. English SaaS AI buzzwords
+    buzz_hits = [w for w in words_lower if w in EN_SAAS_BUZZWORDS]
+    buzz_rate = (len(buzz_hits) * 1000.0) / word_count
+    if len(buzz_hits) >= 3 and buzz_rate >= 3.0:
+        uniq = sorted(set(buzz_hits))[:6]
+        add(
+            "LEX_EN_SAAS_BUZZWORDS",
+            "lexicon",
+            min(14, 5 + len(set(buzz_hits)) * 2),
+            source_label,
+            1,
+            f"{len(buzz_hits)} AI SaaS pazarlama sıfatı ({buzz_rate:.1f}/1k): {', '.join(uniq)}",
+            "seamless/unleash/elevate/supercharge/cutting-edge sıfatlarını sil; somut davranış yaz.",
+        )
+
+    # 19. Turkish excess ChatGPT/LLM phrases
+    tr_hits = []
+    for pat in TR_LLM_PHRASES:
+        for m in re.finditer(pat, visible_text, re.I):
+            tr_hits.append(m.group(0).lower())
+    if len(tr_hits) >= 2:
+        add(
+            "LEX_TR_LLM_EXCESS",
+            "lexicon",
+            min(12, 4 + len(set(tr_hits)) * 3),
+            source_label,
+            1,
+            f"{len(tr_hits)} Türkçe LLM kalıbı: {', '.join(sorted(set(tr_hits))[:5])}",
+            "'hızla gelişen / önemli bir rol / derinlemesine / sonuç olarak' kalıplarını doğrudan ifadeyle değiştir.",
+        )
+
+    # 20. Military / fortress hype metaphors on dev tools
+    fort_hits = FORTRESS_WORDS_RE.findall(visible_text)
+    if len(fort_hits) >= 3:
+        add(
+            "LEX_FORTRESS_HYPE",
+            "lexicon",
+            min(12, 4 + len(fort_hits) * 2),
+            source_label,
+            1,
+            f"{len(fort_hits)} kale/askerî metafor: {', '.join(sorted({w.lower() for w in fort_hits})[:6])}",
+            "'Kalkan/Zırh/Mühür/Guardrail/Firewall' yerine 'denetleyici, çözücü, doğrulayıcı' kullan.",
+        )
+
+    # 21. Cliché H1 headline ("Against LLM Hallucinations", "The Future of X", "Reimagine X")
+    for h1 in insp.h1_texts:
+        if re.search(
+            r"(?:LLM\s+Halüsinasyon|LLM\s+Hallucination|The\s+Future\s+of\b|Reimagin(?:e|ing)\s+the\b|Meet\s+Your\s+New\s+AI)",
+            h1,
+            re.I,
         ):
+            add(
+                "LEX_CLICHE_H1_HEADLINE",
+                "lexicon",
+                8,
+                source_label,
+                1,
+                f"Klişe AI H1 başlığı: '{h1[:80]}'",
+                "H1 başlığında 'LLM Halüsinasyonu / Geleceği Yeniden Tasarla' yerine aracın somut işini yaz.",
+            )
             break
 
-    add_match(
-        "SLOP_GRADIENT_ACCENT_HEADLINE",
-        "visual",
-        10,
-        html_name,
-        html_raw,
-        r'class="[^"]*(?:accent-word|gradient-text|bg-clip-text)[^"]*"',
-        "Başlık içinde tek kelimeyi neon renge/gradyana boyama; tek renkli sakin tipografi kullan.",
+    # =====================================================================
+    # DIMENSION 4 — RHETORICAL, FORMATTING & STYLOMETRIC TELLS
+    # =====================================================================
+    # 22. Negative parallelism ("Not just X, it's Y" / "yalnızca X değil")
+    match_in_sources(
+        "RHE_NOT_JUST_X_BUT_Y",
+        "rhetoric",
+        9,
+        [(source_label, visible_text)],
+        r"(?:yalnızca\s+[^.!?\n]{3,55}\s+değil|sadece\s+[^.!?\n]{3,55}\s+değil|"
+        r"\bnot\s+just\s+[^.!?\n]{3,55}(?:—|–|;|,|\s+but\s+|\s+it(?:'s|\s+is)\s+)|"
+        r"\bit(?:'s|\s+is)\s+not\s+about\s+[^.!?\n]{3,45}[,;—]\s*it(?:'s|\s+is)\s+about\b)",
+        "'Yalnızca X değil; Y'dir / Not just X, it's Y' kalıbını tek düz cümleye indir.",
     )
 
-    bento_hits = list(re.finditer(r"\b0[1-6]\s*[·/|]\s*[A-ZÇĞİÖŞÜ]", visible_text))
-    if len(bento_hits) >= 3:
-        m0 = re.search(r"01\s*[·/|]", html_raw)
-        findings.append(
-            SlopFinding(
-                rule_id="SLOP_NUMBERED_BENTO_CARDS",
-                category="visual",
-                points=12,
-                file=html_name,
-                line=_find_line(html_raw, m0.start()) if m0 else 1,
-                evidence=f"{len(bento_hits)} adet '01 · / 02 · / 03 ·' numaralı pazarlama kartı bulundu",
-                fix_hint="Numaralı bento 'Kimler İçin?' satış kartlarını kaldır; sade madde listesi veya doğrudan çalışan örnek koy.",
-            )
+    # 23. Shallow trailing -ing participle padding (blader/humanizer #15)
+    ing_hits = SHALLOW_ING_RE.findall(visible_text)
+    if len(ing_hits) >= 3:
+        add(
+            "RHE_SHALLOW_ING_TAIL",
+            "rhetoric",
+            7,
+            source_label,
+            1,
+            f"{len(ing_hits)} yüzeysel '-ing' ekleme cümlesi: {', '.join(h.strip() for h in ing_hits[:4])}",
+            "Cümle sonlarına ', ensuring / highlighting / showcasing ...' dolgu yan cümlesi takma.",
         )
 
-    add_match(
-        "SLOP_KPI_BRAG_STRIP",
-        "visual",
-        10,
-        html_name,
-        html_raw,
-        r'class="[^"]*(?:telemetry-grid|kpi-grid|metric-cell|stats-grid)[^"]*"',
-        "Birim test ve iç sayaçları dev KPI övünme kutuları yapma; teknik özet tablosu veya sade dipnot kullan.",
-    )
+    # 24. Bold-lead-colon bullet factory (<li><strong>Label:</strong> text</li>)
+    if len(insp.list_items) >= 6:
+        bold_colon = sum(
+            1 for starts_b, txt in insp.list_items if starts_b and ":" in txt[:45]
+        )
+        ratio = bold_colon / len(insp.list_items)
+        if bold_colon >= 5 and ratio >= 0.72:
+            add(
+                "RHE_BOLD_LEAD_BULLET_FACTORY",
+                "rhetoric",
+                6,
+                source_label,
+                1,
+                f"Liste maddelerinin %{ratio * 100:.0f}'ı ({bold_colon}/{len(insp.list_items)}) '**Başlık:** açıklama' şablonunda",
+                "Tüm listeleri tek tip '**Kalın Etiket:** açıklama' kalıbına dökme; düz paragraf veya tablo kullan.",
+            )
 
-    add_match(
-        "SLOP_FAKE_TERMINAL_HERO",
-        "visual",
-        8,
-        html_name,
-        html_raw,
-        r"browser-[a-z0-9_-]+-preview|//\s*zero-eval",
-        "Hero içine dekoratif sahte terminal başlığı koyma; doğrudan gerçek girdi/çıktı aracı veya gerçek veri göster.",
-    )
+    # 25. Decorative emoji spam in headings
+    emoji_headings = [h for _, h in insp.headings if DECORATIVE_EMOJI_RE.search(h)]
+    if len(emoji_headings) >= 2:
+        add(
+            "RHE_EMOJI_HEADING_SPAM",
+            "rhetoric",
+            8,
+            source_label,
+            1,
+            f"{len(emoji_headings)} başlıkta dekoratif emoji (🚀✨⚡🛡️): {emoji_headings[0][:60]}",
+            "Başlıklardaki dekoratif roket/yıldız/kalkan emojilerini kaldır.",
+        )
 
-    add_match(
-        "SLOP_DARK_SAAS_DEFAULT",
-        "visual",
-        6,
-        html_name,
-        html_raw,
-        r'<html[^>]*data-theme="dark"',
-        "Mühendislik belgelerinde varsayılan olarak aydınlık/kağıt tema kullan; koyu temayı isteğe bağlı düğme yap.",
-    )
+    # 26. Excessive em-dash density
+    em_count = visible_text.count("—")
+    em_per_100 = (em_count * 100.0) / word_count
+    if em_count >= 8 and em_per_100 >= 1.1:
+        add(
+            "RHE_EM_DASH_OVERUSE",
+            "rhetoric",
+            6,
+            source_label,
+            1,
+            f"{em_count} uzun tire '—' ({em_per_100:.2f} / 100 kelime)",
+            "Aşırı uzun tire (—) kullanımını nokta, virgül veya iki nokta ile değiştir.",
+        )
 
-    # --- Category B: AI Copywriting & Hype Inflation ---
-    add_match(
-        "SLOP_NOT_JUST_X_BUT_Y",
-        "copy",
-        10,
-        html_name,
-        html_raw,
-        r"yalnızca\s+[^.<]{3,60}\s+değil|sadece\s+[^.<]{3,60}\s+değil|not\s+just\s+[^.<]{3,60}\s+(?:—|–|;|-|but)",
-        "'Yalnızca X değil; Y'dir' klasik LLM retoriğini sil; aracın ne yaptığını tek düz cümleyle yaz.",
-    )
-
-    fortress_matches = re.findall(
-        r"\b(?:kalkan[ıiu]?|zırh[ıiu]?|mühürlü|sıfır[\s-]taviz|güvenlik duvarı|guardrail|firewall|fortress|unbreakable|bulletproof|armor)\b",
+    # 27. Forced marketing triads (Rule of Three)
+    triads = re.findall(
+        r"\b(?:fast|faster|quick|simple|smart|clean|modern|reliable|secure|scalable|powerful|seamless|effortless|intuitive|instant|accurate),\s+"
+        r"(?:fast|faster|quick|simple|smart|clean|modern|reliable|secure|scalable|powerful|seamless|effortless|intuitive|instant|accurate),?\s+and\s+"
+        r"(?:fast|faster|quick|simple|smart|clean|modern|reliable|secure|scalable|powerful|seamless|effortless|intuitive|instant|accurate)\b",
         visible_text,
-        flags=re.IGNORECASE,
+        re.I,
     )
-    if len(fortress_matches) >= 3:
-        m = re.search(
-            r"\b(?:kalkan[ıiu]?|zırh[ıiu]?|mühürlü|sıfır[\s-]taviz|güvenlik duvarı|guardrail|firewall|fortress)\b",
-            html_raw,
-            flags=re.IGNORECASE,
+    if triads:
+        add(
+            "RHE_FORCED_TRIADS",
+            "rhetoric",
+            6,
+            source_label,
+            1,
+            f"Zorlama üçlü pazarlama sıfatı: '{triads[0]}'",
+            "'Fast, secure, and scalable' gibi üçlü klişe yerine tek ölçülebilir özellik yaz.",
         )
-        pts = min(14, 4 + len(fortress_matches) * 2)
-        findings.append(
-            SlopFinding(
-                rule_id="SLOP_FORTRESS_MILITARY_HYPE",
-                category="copy",
-                points=pts,
-                file=html_name,
-                line=_find_line(html_raw, m.start()) if m else 1,
-                evidence=f"{len(fortress_matches)} askerî/kale klişesi: {', '.join(sorted({w.lower() for w in fortress_matches})[:6])}",
-                fix_hint="'Kalkan/Zırh/Mühür/Duvar' yerine 'denetleyici, çözücü, doğrulayıcı, kütüphane' gibi yalın mühendislik terimleri kullan.",
+
+    # 28. Low sentence-length burstiness (uniform robotic cadence across prose)
+    prose_sents = [
+        len(re.findall(r"\b\w+\b", s))
+        for s in re.split(r"[.!?]+\s+", visible_text)
+        if 6 <= len(re.findall(r"\b\w+\b", s)) <= 55
+    ]
+    burstiness_cv: Optional[float] = None
+    if len(prose_sents) >= 14:
+        mean_l = statistics.mean(prose_sents)
+        std_l = statistics.pstdev(prose_sents)
+        burstiness_cv = round(std_l / max(mean_l, 1e-6), 3)
+        if burstiness_cv < 0.28 and mean_l >= 14.0:
+            add(
+                "RHE_LOW_SENTENCE_BURSTINESS",
+                "rhetoric",
+                6,
+                source_label,
+                1,
+                f"Tekdüze cümle uzunluğu ritmi (CV={burstiness_cv:.2f} < 0.28, ort={mean_l:.1f} kelime, n={len(prose_sents)})",
+                "Cümle ritmini çeşitlendir; kısa keskin teknik ifadelerle uzun açıklamaları dengele.",
             )
+
+    # =====================================================================
+    # DIMENSION 5 — FAKE-STARTUP PADDING & CHATBOT RESIDUE
+    # =====================================================================
+    # 29. SEO FAQ stuffing on technical tools (JSON-LD FAQPage or explicit FAQ heading/accordion, NOT a plain nav link)
+    has_faq_heading = any(
+        re.search(r"Sıkça\s+Sorulan\s+Sorular|Frequently\s+Asked\s+Questions|\bFAQ\b", h, re.I)
+        for _, h in insp.headings
+    )
+    if insp.has_faq_schema or has_faq_heading:
+        add(
+            "PAD_SEO_FAQ_STUFFING",
+            "padding",
+            9,
+            source_label,
+            1,
+            "FAQPage şeması veya SSS/FAQ bölüm başlığı",
+            "Erken aşama teknik araçta SEO SSS dolgusu yerine gerçek dokümantasyon/sınırlar bölümü koy.",
         )
 
-    buzz_matches = re.findall(
-        r"\b(?:devrim niteliğinde|oyun değiştirici|kusursuz|revolutionary|game[\s-]changer|seamless|unleash|supercharge|elevate|delve|tapestry|cutting[\s-]edge|next[\s-]gen|world[\s-]class|enterprise[\s-]grade)\b",
-        visible_text,
-        flags=re.IGNORECASE,
-    )
-    if buzz_matches:
-        m = re.search(re.escape(buzz_matches[0]), html_raw, flags=re.IGNORECASE)
-        findings.append(
-            SlopFinding(
-                rule_id="SLOP_AI_BUZZWORDS",
-                category="copy",
-                points=min(12, 6 + len(buzz_matches) * 2),
-                file=html_name,
-                line=_find_line(html_raw, m.start()) if m else 1,
-                evidence=f"Pazarlama klişeleri: {', '.join(sorted({w.lower() for w in buzz_matches})[:6])}",
-                fix_hint="Sıfatları sil; ölçülebilir sayı veya somut davranış yaz.",
-            )
-        )
-
-    add_match(
-        "SLOP_LLM_HALLUCINATION_PITCH",
-        "copy",
-        8,
-        html_name,
-        html_raw,
-        r"<h1[^>]*>[^<]*(?:LLM\s+Halüsinasyon|LLM\s+Hallucination)[^<]*</h1>",
-        "H1 başlığını 'LLM Halüsinasyonu' klişesiyle açma; aracın gerçek mühendislik işlevini (ör. Boyut Analizi & İHA Aerodinamik Çözücüsü) yaz.",
-    )
-
-    em_dashes = visible_text.count("—")
-    em_per_100 = (em_dashes * 100.0) / word_count
-    if em_dashes >= 10 and em_per_100 > 1.2:
-        findings.append(
-            SlopFinding(
-                rule_id="SLOP_EXCESSIVE_EM_DASH",
-                category="copy",
-                points=6,
-                file=html_name,
-                line=1,
-                evidence=f"Görünür metinde {em_dashes} adet uzun tire '—' ({em_per_100:.2f} / 100 kelime)",
-                fix_hint="Uzun tireleri (—) nokta, virgül veya iki nokta ile değiştir.",
-            )
-        )
-
-    # --- Category C: Fake-Startup Padding ---
-    add_match(
-        "SLOP_SEO_FAQ_STUFFING",
-        "padding",
-        10,
-        html_name,
-        html_raw,
-        r'"@type"\s*:\s*"FAQPage"|Sıkça Sorulan Sorular|Frequently Asked Questions',
-        "v0.x teknik araçtan SEO amaçlı SSS/FAQ akordeonlarını kaldır; gerçek dokümantasyon ve kapsama yer ver.",
-    )
-
-    add_match(
-        "SLOP_LOUD_STARTUP_BOXES",
+    # 30. Loud startup / enterprise / disclaimer banners
+    match_in_sources(
+        "PAD_LOUD_STARTUP_CALLOUTS",
         "padding",
         8,
-        html_name,
-        html_raw,
-        r"AIR-GAPPED\s*/\s*KURUMSAL|YASAL SORUMLULUK REDDİ BEYANI",
-        "Dev sarı yasal uyarı ve kurumsal satış kartlarını kaldır; sakin bir lisans/sorumluluk satırını altbilgiye (footer) indir.",
+        [(source_label, visible_text)],
+        r"(?:AIR-GAPPED\s*/\s*KURUMSAL|YASAL\s+SORUMLULUK\s+REDDİ\s+BEYANI|Trusted\s+by\s+\d[\d,+]*\s+(?:teams|companies|developers))",
+        "Abartılı kurumsal/uyarı kutularını kaldır; sakin dipnot veya sade lisans satırı kullan.",
     )
 
-    total_score = min(100, sum(f.points for f in findings))
-    verdict = "CLEAN" if total_score <= 15 else ("MIXED" if total_score <= 40 else "AI_SLOP")
-    meta = {
-        "target": str(html_path),
+    # 31. Accidental leaked chatbot residue
+    match_in_sources(
+        "PAD_CHATBOT_RESIDUE",
+        "padding",
+        12,
+        [(source_label, visible_text)],
+        r"(?:\bAs\s+an\s+AI\b|\bCertainly!\s+Here\s+is\b|\bLet(?:'s|\s+us)\s+dive\s+in\b|\bHere(?:'s|\s+is)\s+a\s+breakdown\b|\bI\s+hope\s+this\s+helps\b)",
+        "Metinde kalmış yapay zekâ sohbet kalıntısını temizle.",
+    )
+
+    # 32. Authentic human-engineering counter-signal (reduces false positives on real engineering docs)
+    has_honest_limits = bool(
+        re.search(r"(?:Known\s+Limit|Non-?Goals|Caveats|Bilinen\s+Sınır|Kapsam\s+Sınır|Limitations)", visible_text, re.I)
+    )
+    raw_total = sum(f.points for f in findings)
+    # Apply small -4 humility offset only when visual/layout slop is clean and explicit limitations exist
+    if has_honest_limits and dim_points["visual"] == 0 and dim_points["layout"] == 0 and raw_total > 0:
+        total_score = max(0, raw_total - 4)
+    else:
+        total_score = min(100, raw_total)
+
+    verdict = "CLEAN" if total_score <= 15 else ("MIXED" if total_score <= 39 else "AI_SLOP")
+    meta: Dict[str, object] = {
+        "target": source_label,
         "word_count": word_count,
-        "em_dash_count": em_dashes,
+        "spa_thin_html": word_count < 60,
+        "em_dash_count": em_count,
+        "burstiness_cv": burstiness_cv,
+        "badge_pill_count": insp.badge_pill_count,
+        "has_honest_limits": has_honest_limits,
+        "dimension_scores": dim_points,
         "finding_count": len(findings),
         "slop_score": total_score,
         "verdict": verdict,
@@ -315,34 +824,233 @@ def audit_site(target: Path) -> Tuple[int, List[SlopFinding], dict]:
     return total_score, findings, meta
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        prog="slop_audit",
-        description="Deterministic Anti-AI-Slop Static Site & Copy Auditor (0=Clean, 100=Peak AI Slop)",
+def audit_local_path(target: Path) -> Tuple[int, List[SlopFinding], Dict[str, object]]:
+    if target.is_dir():
+        html_path = target / "index.html"
+        css_paths = sorted(target.glob("*.css"))
+    else:
+        html_path = target
+        css_paths = sorted(target.parent.glob("*.css"))
+    if not html_path.is_file():
+        raise FileNotFoundError(f"HTML dosyası bulunamadı: {html_path}")
+    html_raw = html_path.read_text(encoding="utf-8", errors="replace")
+    css_sources = [(p.name, p.read_text(encoding="utf-8", errors="replace")) for p in css_paths]
+    return analyze_document(html_raw, css_sources, source_label=str(html_path))
+
+
+def fetch_url_bytes(url: str, timeout: float = 8.0, max_bytes: int = 1_500_000) -> bytes:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,text/css;q=0.9,*/*;q=0.5",
+            "Accept-Language": "en-US,en;q=0.9,tr;q=0.8",
+        },
     )
-    parser.add_argument("target", help="Site directory (containing index.html) or HTML file path")
-    parser.add_argument("--max-score", type=int, default=15, help="Maximum passing slop score (default: 15)")
-    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON report")
-    args = parser.parse_args()
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read(max_bytes)
 
-    score, findings, meta = audit_site(Path(args.target))
 
-    if args.json:
-        print(json.dumps({"meta": meta, "findings": [asdict(f) for f in findings]}, ensure_ascii=False, indent=2))
-        sys.exit(0 if score <= args.max_score else 1)
+def audit_live_url(url: str, timeout: float = 8.0, fetch_css: bool = True) -> Dict[str, object]:
+    """Fetches a live webpage (+ up to 3 same-origin/CDN CSS sheets) and runs the 32-rule auditor."""
+    t0 = time.perf_counter()
+    try:
+        raw = fetch_url_bytes(url, timeout=timeout)
+        html_raw = raw.decode("utf-8", errors="replace")
+        css_sources: List[Tuple[str, str]] = []
+        if fetch_css:
+            insp = StructuredHTMLInspector()
+            insp.feed(html_raw)
+            for href in insp.stylesheet_hrefs[:3]:
+                if "fonts.googleapis.com" in href or "katex" in href:
+                    continue
+                css_url = urllib.parse.urljoin(url, href)
+                try:
+                    cbytes = fetch_url_bytes(css_url, timeout=min(5.0, timeout), max_bytes=600_000)
+                    css_sources.append((href.split("/")[-1][:40] or "style.css", cbytes.decode("utf-8", errors="replace")))
+                except Exception:
+                    pass
+        score, findings, meta = analyze_document(html_raw, css_sources, source_label=url)
+        return {
+            "status": "ok",
+            "url": url,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            "meta": meta,
+            "rules": [f.rule_id for f in findings],
+            "findings": [asdict(f) for f in findings],
+        }
+    except Exception as exc:
+        return {
+            "status": "error",
+            "url": url,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            "error": str(exc)[:180],
+        }
 
-    print("=" * 72)
-    print(f"SLOP AUDIT: {meta['target']}")
-    print(f"Score: {score}/100  |  Verdict: {meta['verdict']}  |  Findings: {len(findings)}  |  Words: {meta['word_count']}")
-    print("=" * 72)
+
+def run_batch_crawl(urls: List[str], workers: int, timeout: float, out_jsonl: Optional[Path]) -> List[Dict[str, object]]:
+    """Polite concurrent scanner capable of auditing hundreds or thousands of URLs with streaming JSONL output."""
+    results: List[Dict[str, object]] = []
+    out_f = open(out_jsonl, "w", encoding="utf-8") if out_jsonl else None
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(24, workers))) as pool:
+            futs = {pool.submit(audit_live_url, u, timeout, True): u for u in urls}
+            for fut in concurrent.futures.as_completed(futs):
+                rec = fut.result()
+                results.append(rec)
+                if out_f:
+                    out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    out_f.flush()
+    finally:
+        if out_f:
+            out_f.close()
+    return results
+
+
+def print_single_report(score: int, findings: List[SlopFinding], meta: Dict[str, object]) -> None:
+    print("=" * 76)
+    print(f"SLOP AUDIT v2.0 (32 rules): {meta['target']}")
+    dims = meta["dimension_scores"]
+    print(
+        f"Score: {score}/100 | Verdict: {meta['verdict']} | Findings: {len(findings)} | "
+        f"Words: {meta['word_count']} | Burstiness CV: {meta['burstiness_cv']}"
+    )
+    print(
+        f"Dimensions -> Visual:{dims['visual']}  Layout:{dims['layout']}  "
+        f"Lexicon:{dims['lexicon']}  Rhetoric:{dims['rhetoric']}  Padding:{dims['padding']}"
+    )
+    print("=" * 76)
     if not findings:
         print("  [PASS] 0 AI-slop fingerprints detected. Clean technical presentation.")
     else:
         for f in findings:
-            print(f"  [-{f.points:2d}] [{f.rule_id}] {f.file}:{f.line}")
-            print(f"        Kanit : {f.evidence}")
-            print(f"        Cozum : {f.fix_hint}")
-    print("=" * 72)
+            print(f"  [-{f.points:2d}] [{f.rule_id}] ({f.dimension}) {f.source}:{f.line}")
+            print(f"        Evidence: {f.evidence}")
+            print(f"        Fix     : {f.fix_hint}")
+    print("=" * 76)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="slop_audit",
+        description="Citadel Anti-AI-Slop v2.0 — 32-Rule Website, CSS & Copy Auditor + Concurrent Web Corpus Crawler",
+    )
+    parser.add_argument("target", nargs="?", help="Local site directory or HTML file path")
+    parser.add_argument("--url", help="Audit a single live HTTP/HTTPS URL (+ linked stylesheets)")
+    parser.add_argument("--crawl", help="Text file with one URL per line for concurrent batch corpus scanning")
+    parser.add_argument("--sitemap", help="XML sitemap URL (e.g. https://site/sitemap.xml) to extract and batch-audit pages")
+    parser.add_argument("--limit", type=int, default=200, help="Max URLs to scan in --sitemap / --crawl mode (default: 200)")
+    parser.add_argument("--benchmark", help="Labeled JSON file {'human_engineering': [...], 'modern_saas_and_ai': [...]}")
+    parser.add_argument("--workers", type=int, default=8, help="Concurrent workers for --crawl / --benchmark (default: 8)")
+    parser.add_argument("--timeout", type=float, default=8.0, help="Per-URL HTTP timeout seconds (default: 8.0)")
+    parser.add_argument("--out", help="Optional JSONL output path for --crawl / --benchmark")
+    parser.add_argument("--max-score", type=int, default=15, help="Max passing slop score for CI exit code (default: 15)")
+    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
+    args = parser.parse_args()
+
+    if args.benchmark:
+        groups = json.loads(Path(args.benchmark).read_text(encoding="utf-8"))
+        out_p = Path(args.out) if args.out else None
+        report: Dict[str, object] = {}
+        rule_freq: Counter[str] = Counter()
+        for gname, urls in groups.items():
+            recs = run_batch_crawl(urls, args.workers, args.timeout, None)
+            ok = [r for r in recs if r["status"] == "ok"]
+            scores = [int(r["meta"]["slop_score"]) for r in ok]
+            for r in ok:
+                for rid in r["rules"]:
+                    rule_freq[rid] += 1
+            mean_s = round(statistics.mean(scores), 1) if scores else 0.0
+            med_s = round(statistics.median(scores), 1) if scores else 0.0
+            report[gname] = {
+                "scanned": len(urls),
+                "ok": len(ok),
+                "mean_score": mean_s,
+                "median_score": med_s,
+                "clean_pct": round(100.0 * sum(1 for s in scores if s <= 15) / max(1, len(scores)), 1),
+                "slop_pct": round(100.0 * sum(1 for s in scores if s >= 40) / max(1, len(scores)), 1),
+                "sites": sorted(
+                    [(int(r["meta"]["slop_score"]), r["meta"]["verdict"], r["url"], r["rules"]) for r in ok],
+                    key=lambda x: -x[0],
+                ),
+            }
+        if out_p:
+            out_p.write_text(json.dumps({"benchmark": report, "top_rules": rule_freq.most_common(20)}, indent=2, ensure_ascii=False), encoding="utf-8")
+        if args.json:
+            print(json.dumps({"benchmark": report, "top_rules": rule_freq.most_common(15)}, indent=2, ensure_ascii=False))
+            return
+        print("=" * 76)
+        print("EMPIRICAL LIVE-WEB BENCHMARK (SLOP AUDIT v2.0)")
+        print("=" * 76)
+        for gname, st in report.items():
+            print(
+                f"[{gname}] ok={st['ok']}/{st['scanned']} | mean={st['mean_score']} | "
+                f"median={st['median_score']} | CLEAN={st['clean_pct']}% | AI_SLOP={st['slop_pct']}%"
+            )
+            for sc, verd, u, rls in st["sites"][:8]:
+                print(f"   {sc:3d} ({verd:7s}) {u:44s} {','.join(rls[:3])}")
+        print("-" * 76)
+        print("Top triggered rules across live corpus:", ", ".join(f"{k}:{v}" for k, v in rule_freq.most_common(8)))
+        return
+
+    if args.sitemap:
+        xml_txt = fetch_url_bytes(args.sitemap, timeout=args.timeout).decode("utf-8", errors="replace")
+        urls = re.findall(r"<loc>\s*(https?://[^<\s]+)\s*</loc>", xml_txt, flags=re.I)[: max(1, args.limit)]
+        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None)
+        ok = [r for r in recs if r["status"] == "ok"]
+        scores = [int(r["meta"]["slop_score"]) for r in ok]
+        rf: Counter[str] = Counter()
+        for r in ok:
+            rf.update(r["rules"])
+        print(
+            f"Sitemap {args.sitemap}: audited {len(ok)}/{len(urls)} pages | "
+            f"Mean={statistics.mean(scores) if scores else 0:.1f} | "
+            f"CLEAN={sum(1 for s in scores if s <= 15)} | MIXED={sum(1 for s in scores if 15 < s < 40)} | "
+            f"AI_SLOP={sum(1 for s in scores if s >= 40)}"
+        )
+        print("Top rules:", ", ".join(f"{k}({v})" for k, v in rf.most_common(10)) or "none")
+        return
+
+    if args.crawl:
+        urls = [
+            ln.strip()
+            for ln in Path(args.crawl).read_text(encoding="utf-8").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ][: max(1, args.limit)]
+        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None)
+        ok = [r for r in recs if r["status"] == "ok"]
+        scores = [int(r["meta"]["slop_score"]) for r in ok]
+        rf: Counter[str] = Counter()
+        for r in ok:
+            rf.update(r["rules"])
+        print(
+            f"Crawled {len(ok)}/{len(urls)} URLs | Mean={statistics.mean(scores) if scores else 0:.1f} | "
+            f"CLEAN={sum(1 for s in scores if s <= 15)} | MIXED={sum(1 for s in scores if 15 < s < 40)} | "
+            f"AI_SLOP={sum(1 for s in scores if s >= 40)}"
+        )
+        print("Top rules:", ", ".join(f"{k}({v})" for k, v in rf.most_common(10)))
+        return
+
+    if args.url:
+        rec = audit_live_url(args.url, timeout=args.timeout)
+        if rec["status"] != "ok":
+            print(f"[ERROR] {rec['url']}: {rec.get('error')}", file=sys.stderr)
+            sys.exit(2)
+        if args.json:
+            print(json.dumps(rec, ensure_ascii=False, indent=2))
+        else:
+            fobjs = [SlopFinding(**f) for f in rec["findings"]]
+            print_single_report(int(rec["meta"]["slop_score"]), fobjs, rec["meta"])
+        sys.exit(0 if int(rec["meta"]["slop_score"]) <= args.max_score else 1)
+
+    if not args.target:
+        parser.error("Provide a local target path, --url, --crawl, or --benchmark.")
+
+    score, findings, meta = audit_local_path(Path(args.target))
+    if args.json:
+        print(json.dumps({"meta": meta, "findings": [asdict(f) for f in findings]}, ensure_ascii=False, indent=2))
+    else:
+        print_single_report(score, findings, meta)
     sys.exit(0 if score <= args.max_score else 1)
 
 
