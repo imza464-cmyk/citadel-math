@@ -226,14 +226,14 @@
   }
 
   .topbar-inner {
-    max-width: 1320px;
+    max-width: 1400px;
     height: 100%;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 10px;
   }
 
   .brand {
@@ -292,14 +292,14 @@
   .nav-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     background: transparent;
     border: 1px solid transparent;
     color: var(--text-muted);
     font-family: var(--font-sans);
-    font-size: 0.81rem;
+    font-size: 0.76rem;
     font-weight: 500;
-    padding: 6px 10px;
+    padding: 5px 7px;
     border-radius: 7px;
     cursor: pointer;
     white-space: nowrap;
@@ -336,8 +336,17 @@
   .topbar-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
+  }
+
+  .lang-btn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    min-width: 36px;
+    padding: 0 7px;
   }
 
   .cmd-trigger {

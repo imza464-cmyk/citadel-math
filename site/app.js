@@ -108,23 +108,117 @@
   };
 
   const MCP_TOOLS = [
-    { name: "kmath_audit", layer: "Python (13) + Rust (20)", desc: "33 katmanlı SSOT ontoloji, boyutsal homojenlik, CODATA, Ashby ve cebirsel sağlamlık denetimini çalıştırır." },
-    { name: "kmath_dimension_check", layer: "Zero-Eval AST + Z⁷", desc: "İki ifadenin Z⁷ SI boyut eşitliğini (dim(LHS) == dim(RHS)) ve ölçekli birim çarpan oranını denetler." },
-    { name: "kmath_prove_identity", layer: "Rust · PolyZ / MultiPolyZ", desc: "Taşma korumalı checked_i64 polinom halkasında cebirsel özdeşliği ve payda yan koşullarını (GuardedPoly) doğrular." },
-    { name: "kmath_interval_eval", layer: "Rust · Interval64 + Dual64", desc: "IEEE 1788-2015 0/1-ULP dışa yuvarlamalı aralık, Taylor kapanımı, Dual64 gradyan ve sembolik türev hesaplar." },
-    { name: "kmath_constant", layer: "SSOT · NIST CODATA 2022", desc: "355 resmi NIST CODATA 2022 sabiti ve IAU gezegen parametrelerinden kesin değer ve birim getirir." },
-    { name: "kmath_materials", layer: "SSOT · 88 Malzeme", desc: "88 havacılık, İHA gövde, yapısal, elastomer, UHTC ve ablatif TPS malzemesini kopma uzunluğu ve sıcaklık sınırına göre sıralar." },
-    { name: "kmath_stress_check", layer: "Rust · NASA SP-8007", desc: "İnce cidarlı silindirik kabuk Von Mises gerilmesi, eksenel burkulma ve Sutton-Graves TPS dayanımını denetler." },
-    { name: "kmath_simulate_trajectory", layer: "Python + Rust · RK4 / USSA-1976", desc: "7 katmanlı USSA-1976 hidrostatik atmosfer altında 4. derece Runge-Kutta yörünge entegrasyonu koşturur." },
-    { name: "kmath_solve_for", layer: "Rust · Symbolic Inverter", desc: "Kanonik bir denklemi hedef değişken için cebirsel tersler, yan koşulları çıkarır ve sıfır-panik Rust kodu üretir." },
-    { name: "kmath_synthesize", layer: "Rust · AND-OR Hypergraph", desc: "Çift-yönlü bilgi hipergrafında geçerlilik rejimi uyumlu yeni denklem zincirleri sentezler." },
-    { name: "kmath_inverse_design", layer: "Rust · Pareto Sweeper", desc: "Kapalı döngü parametrik taramayla (RK4 + SP-8007 + PICA-X) Pareto-optimal ön tasarım adaylarını filtreler." },
-    { name: "kmath_physical_bounds_check", layer: "Rust · Conservation Shield", desc: "Termodinamik 1./2. yasa (Carnot), nedensellik (v < c) ve momentum korunumu ihlallerini budar." },
-    { name: "kmath_regime_check", layer: "Rust · DomainBounds", desc: "Sayısal girdilerin 51 fiziksel rejim (Mach, görelilik, ergodiklik) sınırı içinde kalıp kalmadığını denetler." },
-    { name: "kmath_buckingham_pi", layer: "Rust · Rat128 Nullspace", desc: "Tam tamsayı Z⁷ sıfır uzayı (Gauss-Jordan) üzerinden boyutsuz Buckingham-Π gruplarını keşfeder." },
-    { name: "kmath_pareto_front", layer: "Rust · NSGA-II / Skyline", desc: "Kesin Pareto Skyline (Rank 0), kalabalık mesafesi, Ütopya/Nadir vektörleri ve diz-noktasını hesaplar." },
-    { name: "kmath_flow_sim", layer: "Rust · XFOIL + 3D VLM + D3Q19", desc: "Çok-doğruluklu İHA aerodinamik/itki/kiriş ve 2B/3B TRT-LBM akışını çözer; etkileşimli 3B HTML, .stl ve ParaView .vtk/_3d.vtk üretir." },
+    { name: "kmath_audit", layer: "Python (13) + Rust (20)", desc: "33 katmanlı SSOT ontoloji, boyutsal homojenlik, CODATA, Ashby ve cebirsel sağlamlık denetimini çalıştırır.", desc_en: "Runs the 33-gate SSOT ontology, Z⁷ dimensional homogeneity, CODATA 2022, Ashby envelope, and algebraic soundness audit." },
+    { name: "kmath_dimension_check", layer: "Zero-Eval AST + Z⁷", desc: "İki ifadenin Z⁷ SI boyut eşitliğini (dim(LHS) == dim(RHS)) ve ölçekli birim çarpan oranını denetler.", desc_en: "Verifies Z⁷ SI dimensional homogeneity (dim(LHS) == dim(RHS)) and flags scaled unit mismatches (e.g. kN vs N)." },
+    { name: "kmath_prove_identity", layer: "Rust · PolyZ / MultiPolyZ", desc: "Taşma korumalı checked_i64 polinom halkasında cebirsel özdeşliği ve payda yan koşullarını (GuardedPoly) doğrular.", desc_en: "Proves polynomial & guarded rational equivalence over overflow-checked i64 arithmetic while preserving denominator guards." },
+    { name: "kmath_interval_eval", layer: "Rust · Interval64 + Dual64", desc: "IEEE 1788-2015 0/1-ULP dışa yuvarlamalı aralık, Taylor kapanımı, Dual64 gradyan ve sembolik türev hesaplar.", desc_en: "Computes IEEE 1788-2015 0/1-ULP outward-rounded intervals, Taylor enclosures, Dual64 gradients, and symbolic derivatives." },
+    { name: "kmath_constant", layer: "SSOT · NIST CODATA 2022", desc: "355 resmi NIST CODATA 2022 sabiti ve IAU gezegen parametrelerinden kesin değer ve birim getirir.", desc_en: "Fetches exact values and SI units from 355 official NIST CODATA 2022 constants and IAU planetary parameters." },
+    { name: "kmath_materials", layer: "SSOT · 88 Malzeme", desc: "88 havacılık, İHA gövde, yapısal, elastomer, UHTC ve ablatif TPS malzemesini kopma uzunluğu ve sıcaklık sınırına göre sıralar.", desc_en: "Queries and ranks 88 aerospace, UAV airframe, structural, elastomer, UHTC, and ablative TPS materials by strength & temperature." },
+    { name: "kmath_stress_check", layer: "Rust · NASA SP-8007", desc: "İnce cidarlı silindirik kabuk Von Mises gerilmesi, eksenel burkulma ve Sutton-Graves TPS dayanımını denetler.", desc_en: "Checks thin-wall cylindrical shell Von Mises stress, NASA SP-8007 axial buckling, and Sutton-Graves ablative TPS limits." },
+    { name: "kmath_simulate_trajectory", layer: "Python + Rust · RK4 / USSA-1976", desc: "7 katmanlı USSA-1976 hidrostatik atmosfer altında 4. derece Runge-Kutta yörünge entegrasyonu koşturur.", desc_en: "Runs 4th-order Runge-Kutta (RK4) ascent & trajectory integration under the 7-layer USSA-1976 hydrostatic atmosphere." },
+    { name: "kmath_solve_for", layer: "Rust · Symbolic Inverter", desc: "Kanonik bir denklemi hedef değişken için cebirsel tersler, yan koşulları çıkarır ve sıfır-panik Rust kodu üretir.", desc_en: "Symbolically inverts canonical equations for a target variable, emits domain guards, and generates zero-panic Rust code." },
+    { name: "kmath_synthesize", layer: "Rust · AND-OR Hypergraph", desc: "Çift-yönlü bilgi hipergrafında geçerlilik rejimi uyumlu yeni denklem zincirleri sentezler.", desc_en: "Synthesizes regime-compatible equation chains across the bidirectional canonical physics AND-OR hypergraph." },
+    { name: "kmath_inverse_design", layer: "Rust · Pareto Sweeper", desc: "Kapalı döngü parametrik taramayla (RK4 + SP-8007 + PICA-X) Pareto-optimal ön tasarım adaylarını filtreler.", desc_en: "Runs closed-loop parametric sweeps (RK4 + SP-8007 + PICA-X) returning Pareto-optimal conceptual vehicle designs." },
+    { name: "kmath_physical_bounds_check", layer: "Rust · Conservation Shield", desc: "Termodinamik 1./2. yasa (Carnot), nedensellik (v < c) ve momentum korunumu ihlallerini budar.", desc_en: "Prunes violations of the 1st/2nd Laws of Thermodynamics (Carnot), relativistic causality (v < c), and momentum conservation." },
+    { name: "kmath_regime_check", layer: "Rust · DomainBounds", desc: "Sayısal girdilerin 51 fiziksel rejim (Mach, görelilik, ergodiklik) sınırı içinde kalıp kalmadığını denetler.", desc_en: "Validates numerical inputs against 51 physical validity regimes (subsonic/supersonic Mach, relativistic, ergodic bounds)." },
+    { name: "kmath_buckingham_pi", layer: "Rust · Rat128 Nullspace", desc: "Tam tamsayı Z⁷ sıfır uzayı (Gauss-Jordan) üzerinden boyutsuz Buckingham-Π gruplarını keşfeder.", desc_en: "Discovers exact dimensionless Buckingham-Π similarity groups over the integer Z⁷ nullspace (exact rational Gauss-Jordan)." },
+    { name: "kmath_pareto_front", layer: "Rust · NSGA-II / Skyline", desc: "Kesin Pareto Skyline (Rank 0), kalabalık mesafesi, Ütopya/Nadir vektörleri ve diz-noktasını hesaplar.", desc_en: "Computes exact Pareto Skyline (Rank 0), NSGA-II crowding distances, Utopia/Nadir vectors, and compromise knee points." },
+    { name: "kmath_flow_sim", layer: "Rust · XFOIL + 3D VLM + D3Q19", desc: "Çok-doğruluklu İHA aerodinamik/itki/kiriş ve 2B/3B TRT-LBM akışını çözer; etkileşimli 3B HTML, .stl ve ParaView .vtk/_3d.vtk üretir.", desc_en: "Runs the multi-fidelity Pure-Rust UAV suite (XFOIL Panel+BL, 3D VLM + wingtip vortices, QPROP BEMT, 2D/3D D3Q19 LBM) and exports 3D HTML, .stl & .vtk." },
   ];
+
+  // TR / EN Uluslararasılaştırma Sözlüğü (TR metinleri ilk yüklemede DOM'dan önbelleklenir)
+  const EN_STRINGS = {
+    "nav.overview": "Overview",
+    "nav.sandbox": "Z⁷ Engine",
+    "nav.live": "LIVE",
+    "nav.uavflow": "3D UAV CFD",
+    "nav.dim3": "3D",
+    "hero.eyebrow": "Citadel-Math · v0.2.2 · Rust <code>#![forbid(unsafe_code)]</code> · AGPL-3.0 / Commercial",
+    "nav.laws": "Laws",
+    "nav.ontology": "Ontology",
+    "nav.materials": "Materials",
+    "nav.benchmarks": "Bench & Get",
+    "top.search": "Search…",
+    "btn.copy": "Copy",
+    "hero.title": "Deterministic <span class=\"accent-word\">Physics &amp; Unit</span> Guardrail Against LLM Hallucinations.",
+    "hero.sub": "<strong>Citadel-Math</strong> stops AI coding agents from leaking unit-scale mismatches, dimensional drift, dropped denominator singularities, and IEEE-754 rounding errors using a <strong>Pure-Rust</strong> core and <strong>16 offline MCP tools</strong> in milliseconds (5.30 ms MCP p50 · ~26 ms full 20-gate Rust audit · ~4.3 s full 3D UAV CFD).",
+    "hero.anon": "anonymous · no login",
+    "hero.ctaSandbox": "Launch Z⁷ Engine",
+    "hero.ctaUav": "3D UAV CFD Studio",
+    "hero.ctaDl": "Download v0.2.2",
+    "hero.previewNote": "Browser JS preview · Production authority: Pure-Rust binary",
+    "hero.openFull": "Open Full Studio →",
+    "kpi.gates": "Pure-Rust + Python Audit Gates",
+    "kpi.gatesSub": "381/381 anchors · 1082 Jacobians · 25 closures",
+    "kpi.laws": "Canonical Laws & Z⁷ Symbols",
+    "kpi.lawsSub": "40 domains · 88 materials · 7/7 SI axes",
+    "kpi.unsafe": "unsafe Blocks & eval() Calls",
+    "kpi.unsafeSub": "forbid(unsafe_code) · 11 RCE blocked",
+    "kpi.lat": "Python → Rust Subprocess p50",
+    "kpi.latSub": "shell=False · 113.2 MB steady RSS",
+    "kpi.bin": "Single Compiled Binary (Win)",
+    "kpi.binSub": "1.49 MB Linux · Embedded SSOT",
+    "aud.title": "Who Is Citadel-Math For?",
+    "aud.sub": "Citadel-Math is not just an aerospace simulator — it is an <strong>offline, deterministic physics, unit, and interval firewall for AI agents and engineering teams</strong>.",
+    "aud.cta": "Explore 16 MCP Tools →",
+    "aud.c1Tag": "01 · PRIMARY USE CASE",
+    "aud.c1Lat": "5.30 ms p50 offline",
+    "aud.c1H": "AI Agent & Engineering Copilot Teams",
+    "aud.c1P": "Teams building engineering code with Claude, Cursor, Windsurf, or internal agents. Deterministically blocks unit scale bugs (<code>kN</code> vs <code>N</code>), dropped singularities (<code>x != 1</code>), regime conflicts, and rounding hallucinations before production.",
+    "aud.c2Tag": "02 · PHASE-A SCREENING",
+    "aud.c2H": "Aerospace, Defense, NewSpace & Student Rocket/UAV Teams",
+    "aud.c2P": "Fixed-wing UAV, TEKNOFEST, Spaceport America Cup & NewSpace teams. Runs XFOIL/VLM/BEMT/D3Q19 UAV aerodynamics, spar sizing, NASA SP-8007 buckling, PICA-X TPS, RK4 ascent & Pareto screening in seconds before opening heavy FEA/CFD.",
+    "aud.c3Tag": "03 · EMBEDDED RUST / C++",
+    "aud.c3H": "Embedded, Robotics & Autonomous Systems Engineers",
+    "aud.c3P": "Guarantees worst-case output bounds under sensor/manufacturing tolerances (<code>±2% pressure</code>, <code>±0.1 mm wall</code>) using IEEE 1788-2015 intervals, and emits domain-guarded, zero-panic Rust functions.",
+    "aud.c4Tag": "04 · RESEARCH & LABS",
+    "aud.c4H": "Physics / Engineering Researchers & Experimental Labs",
+    "aud.c4P": "Fluid mechanics, heat transfer, plasma & biomechanics researchers. Derives exact dimensionless <strong>Π-groups</strong> from the integer <strong>Z<sup>7</sup></strong> nullspace, calibrates scaling fits from lab data, and extracts exact Pareto knees.",
+    "aud.c5Tag": "05 · AIR-GAPPED / ENTERPRISE",
+    "aud.c5H": "Air-Gapped Defense, Automotive & Energy Organizations",
+    "aud.c5P": "Organizations that cannot send proprietary formulas or designs to cloud solvers. Runs 100% locally inside <code>--network=none --read-only</code> Docker with dual <strong>AGPL-3.0 / Commercial</strong> licensing.",
+    "aud.boundary": "<strong>Honest Boundary — Who It Is NOT For:</strong> Citadel-Math does <em>not</em> replace certified 3D FEA/CFD sign-off suites (<code>ANSYS</code>, <code>Abaqus</code>, <code>OpenFOAM</code>, <code>GMAT</code>) or full theorem provers (<code>Lean 4</code>, <code>Coq</code>). It is the millisecond deterministic pre-screening filter and AI guardrail in front of them.",
+    "ov.scenH": "End-to-End 5-Step Agent Pipeline (Live Verified)",
+    "ov.scenP": "An AI agent auditing a <strong>Phase-A Cryogenic Al-Li 2195 LOX Tank</strong> (<code>45 t</code>, <code>4.5 G</code>, <code>q_max = 35 kPa</code>, <code>r = 1.8 m</code>, <code>t = 5.0 mm</code>, <code>P = 4.0 bar</code>, <code>v = 2400 m/s</code>) by chaining 5 deterministic Citadel-Math tools:",
+    "ov.instH": "Quick Install Paths (No Rust Compiler Required)",
+    "faq.title": "Frequently Asked Questions (FAQ)",
+    "faq.q1": "What is Citadel-Math and what problem does it solve?",
+    "faq.a1": "<code>Citadel-Math</code> is a Pure-Rust (<code>#![forbid(unsafe_code)]</code>) deterministic physics, <strong>Z<sup>7</sup></strong> dimensional analysis, and IEEE 1788-2015 interval verification engine that catches unit-scale bugs, dropped singularities, and rounding drift in LLM-assisted engineering workflows.",
+    "faq.q2": "Does the kmath MCP server work offline with Claude, Cursor, and local agents?",
+    "faq.a2": "Yes. <code>kmath-mcp</code> exposes 16 deterministic tools — dimensional checks, algebraic identity proofs, IEEE 1788-2015 <code>Interval64</code>, 3D UAV CFD (<code>kmath_flow_sim</code>), Buckingham-Pi, RK4 ascent, NASA SP-8007 buckling, and 355 NIST CODATA constants — running 100% offline (<code>--network=none</code> Docker, pip wheel, or local binary) at ~5.30 ms p50.",
+    "faq.q3": "How many verified laws and engineering materials are in the SSOT database?",
+    "faq.a3": "The Single Source of Truth (SSOT) contains <strong>381 Z<sup>7</sup>-verified canonical laws</strong> across 40 scientific domains, <strong>658 physical symbols</strong>, <strong>355 NIST CODATA 2022 constants</strong>, and <strong>88 certified engineering materials</strong> (each backed by ≥3 sources).",
+    "disc.tag": "LEGAL DISCLAIMER & LIMITATION OF LIABILITY",
+    "disc.full": "Full Text (DISCLAIMER.md) →",
+    "disc.body": "<strong>Voluntary Use &amp; Sole Responsibility:</strong> Citadel-Math (<code>citadel_math_core</code>, <code>kmath-mcp</code>, Docker/GHCR images, and this web interface) is provided strictly on a voluntary basis <strong>\"AS IS\"</strong> without warranty of any kind (GNU AGPL-3.0 §§ 15–16). It is not a substitute for certified engineering sign-off, 3D FEA/CFD qualification, or safety-critical approval. The author and contributors disclaim all legal or financial liability arising from using MCP or AI-agent outputs.",
+    "sb.title": "Z⁷ SI Dimensional Shield Studio",
+    "sb.note": "<strong>Transparency Note:</strong> This studio is a client-side JavaScript mirror of <code>engine/dimensions.py</code> and the zero-<code>eval</code> AST firewall (no Rust/WASM). Use the native <code>citadel_math_core</code> binary or GHCR container for full <code>PolyZ</code>, <code>Interval64</code>, and <code>RK4(5)</code> authority.",
+    "uav.title": "3D UAV Aerodynamics, Volumetric CFD &amp; Live Studio (<code>kmath flow</code>)",
+    "uav.sub": "Pure-Rust (<code>#![forbid(unsafe_code)]</code>) multi-fidelity fixed-wing UAV conceptual design, 2D/3D TRT-LBM flow solver, and interactive WebGL2 post-processor (full CPU pipeline in <strong>~4.3 s</strong>, <strong>0% idle GPU</strong>).",
+    "uav.cardTitle": "Real Pure-Rust Solution · NACA 2412 (AoA 6°, U=20 m/s, b=1.8 m, MTOW 4.5 kg)",
+    "uav.cardSub": "XFOIL C_L=0.937 · 3D VLM C_L=0.643 (SM 37.3%) · QPROP TWR=0.77 · 3D D3Q19 Mass Error 0.43%",
+    "uav.openDemo": "Launch Live 3D WebGL2 Demo →",
+    "uav.engTitle": "Multi-Fidelity Pure-Rust Solvers",
+    "uav.engList": "<li><strong>XFOIL-Grade Panel+BL (<code>panel_bl.rs</code>):</strong> 72-panel Hess-Smith + Kutta + Thwaites/Michel/Head BL + LSB detection + Squire-Young viscous drag (<code>-Cp(x/c)</code>).</li><li><strong>3D VLM + Biot-Savart (<code>vlm3d.rs</code>):</strong> 48-panel wing+tail coupling (<code>C_Lα</code>, <code>C_mα</code>, <code>C_lβ</code>, SM), 14 helical 3D wingtip vortex tubes &amp; 48×28 Trefftz cross-flow wake plane.</li><li><strong>QPROP / BEMT Propulsion (<code>propulsion.rs</code>):</strong> BLDC motor + 12-station Glauert BEMT propeller + LiPo torque equilibrium (static TWR, cruise throttle %, RPM, tip Mach, total η).</li><li><strong>2D D2Q9 + 3D D3Q19 TRT-LBM (<code>flow.rs</code>, <code>cfd3d.rs</code>):</strong> 129,024-voxel 3D Smagorinsky LES, Hunt Q-Criterion vortex cores, 15-mode Lifting-Line, 72-step mission, 88-material spar sizing, watertight <code>.stl</code> &amp; ParaView <code>.vtk</code> / <code>_3d.vtk</code>.</li>",
+    "uav.inTitle": "3 Input Interfaces (CLI · Live Browser · MCP)",
+    "uav.in1": "1) Live Local Browser Design Studio (127.0.0.1:8765)",
+    "uav.in2": "2) Direct CLI + Watertight STL / 3D VTK Export",
+    "uav.in3": "3) 16th MCP Tool for AI Agents",
+    "uav.bounds": "<strong>Honest Physical Boundaries (Scope Statement):</strong> (1) Solves parametric <strong>NACA 4-digit fixed-wing UAVs</strong> only — does not import external <code>.step</code>/<code>.stl</code> custom fuselage CAD meshes. (2) Built-in 3D <code>D3Q19</code> (<code>72×32×56</code>, <code>Re_3D ≈ 31</code>) resolves macro 3D wake &amp; Q-criterion vortex structures in ~4 s on CPU; it does not replace certified high-Re 3D RANS (OpenFOAM / ANSYS Fluent) — use the coupled XFOIL Panel+BL &amp; 3D VLM results for flight-Re drag. (3) Not a 6-DoF closed-loop autopilot / wind-gust simulator (PX4 / ArduPilot SITL).",
+    "laws.title": "Canonical Physics Laws Catalog",
+    "laws.sub": "381 SSOT equations across 40 domains (physics, UAV aero/propulsion/avionics, nuclear, electrochemistry, semiconductors, fracture, optics, astrophysics, biomechanics). Every law passes <code>dim(LHS) == dim(RHS)</code>, ≥3 sources, golden numerical anchors, and <code>Dual64</code> Jacobian checks · <a href=\"https://github.com/imza464-cmyk/citadel-math/blob/main/database/canonical_laws.json\" target=\"_blank\" rel=\"noopener\">Source: database/canonical_laws.json</a>",
+    "laws.ph": "Search law name, ID, equation, or symbol (shortcut: / or Ctrl+K)...",
+    "ont.title": "Z⁷ Physical Symbol Ontology",
+    "ont.sub": "7-axis SI dimension vectors <code>[M, L, T, I, Θ, N, J]</code> and hypergraph edges for all 658 unique physical symbols · <a href=\"https://github.com/imza464-cmyk/citadel-math/blob/main/database/ONTOLOGY.json\" target=\"_blank\" rel=\"noopener\">Source: database/ONTOLOGY.json</a>",
+    "codata.title": "NIST CODATA 2022 Fundamental Constants",
+    "codata.sub": "355 fundamental physical constants audited against 2019 SI exact relations and the Maxwell vacuum identity (μ₀·ε₀·c² = 1) · <a href=\"https://github.com/imza464-cmyk/citadel-math/blob/main/data/nist_constants.json\" target=\"_blank\" rel=\"noopener\">Source: data/nist_constants.json</a>",
+    "mat.title": "Structural, UAV & Thermal Protection Materials",
+    "mat.sub": "88 certified aerospace, UAV airframe (CFRP, GFRP, Balsa, EPO/EPP, Rohacell, PA12-CF15), civil, elastomer, biomedical, ceramic, UHTC &amp; ablative TPS materials (18 Ashby categories, ≥3 sources each) · <a href=\"https://github.com/imza464-cmyk/citadel-math/blob/main/database/materials.json\" target=\"_blank\" rel=\"noopener\">Source: database/materials.json</a>",
+    "mcp.title": "Model Context Protocol Server (<code>kmath-mcp</code>)",
+    "mcp.sub": "16 offline deterministic MCP tools (including the new <code>kmath_flow_sim</code> 3D UAV CFD tool). Zero outbound network calls; every input passes the zero-<code>eval</code> AST whitelist.",
+    "bench.title": "Verification, Benchmarks, Troubleshooting & Download v0.2.2",
+    "cmd.ph": "Search 381 laws, 658 symbols, 355 CODATA constants, 88 materials, or 16 MCP tools…",
+  };
 
   const QUICKRUN_COMMANDS = {
     docker: "docker run -i --rm --read-only --tmpfs /tmp:size=64M,noexec,nosuid --cap-drop=ALL --security-opt=no-new-privileges:true --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.2",
@@ -1143,7 +1237,7 @@ ${esc(cur.json)}</pre>
       <tr>
         <td class="mono"><strong>${esc(t.name)}</strong></td>
         <td class="mono" style="color:var(--text-muted);white-space:nowrap;">${esc(t.layer)}</td>
-        <td>${esc(t.desc)}</td>
+        <td>${esc(currentLang === "en" && t.desc_en ? t.desc_en : t.desc)}</td>
       </tr>
     `).join("");
   }
@@ -1279,11 +1373,47 @@ ${esc(cur.json)}</pre>
     if (btn) btn.textContent = currentTheme === "dark" ? "☀" : "☾";
   }
 
+  // TR / EN Dil Değiştirici (?lang=en URL parametresi veya localStorage destekli)
+  const TR_CACHE = { text: new Map(), html: new Map(), ph: new Map() };
+  $$("[data-i18n]").forEach((el) => TR_CACHE.text.set(el, el.textContent));
+  $$("[data-i18n-html]").forEach((el) => TR_CACHE.html.set(el, el.innerHTML));
+  $$("[data-i18n-ph]").forEach((el) => TR_CACHE.ph.set(el, el.getAttribute("placeholder") || ""));
+
+  const urlLang = (() => {
+    try { return new URLSearchParams(window.location.search).get("lang"); } catch (_) { return null; }
+  })();
+  let currentLang = (urlLang === "en" || urlLang === "tr")
+    ? urlLang
+    : readStorage("citadel_lang_v1", "tr");
+
+  function applyLang(lang) {
+    currentLang = lang === "en" ? "en" : "tr";
+    writeStorage("citadel_lang_v1", currentLang);
+    document.documentElement.lang = currentLang;
+    const btn = $("#langToggle");
+    if (btn) btn.textContent = currentLang === "en" ? "TR" : "EN";
+
+    TR_CACHE.text.forEach((trVal, el) => {
+      const k = el.dataset.i18n;
+      el.textContent = (currentLang === "en" && EN_STRINGS[k]) ? EN_STRINGS[k] : trVal;
+    });
+    TR_CACHE.html.forEach((trVal, el) => {
+      const k = el.dataset.i18nHtml;
+      el.innerHTML = (currentLang === "en" && EN_STRINGS[k]) ? EN_STRINGS[k] : trVal;
+    });
+    TR_CACHE.ph.forEach((trVal, el) => {
+      const k = el.dataset.i18nPh;
+      el.setAttribute("placeholder", (currentLang === "en" && EN_STRINGS[k]) ? EN_STRINGS[k] : trVal);
+    });
+    renderMcpTools();
+  }
+
   function bindEvents() {
     $$(".nav-pill").forEach((btn) => btn.addEventListener("click", () => switchSection(btn.dataset.sec)));
     $("#themeToggle").addEventListener("click", () => applyTheme(currentTheme === "dark" ? "light" : "dark"));
+    if ($("#langToggle")) $("#langToggle").addEventListener("click", () => applyLang(currentLang === "en" ? "tr" : "en"));
     $("#cmdOpenBtn").addEventListener("click", openCmdPalette);
-    $("#heroCmdBtn").addEventListener("click", openCmdPalette);
+    if ($("#heroCmdBtn")) $("#heroCmdBtn").addEventListener("click", openCmdPalette);
 
     // Hero live console
     $("#heroLhs").addEventListener("input", runHeroConsole);
@@ -1483,6 +1613,7 @@ ${esc(cur.json)}</pre>
   renderMaterials();
   renderMcpTools();
   runSandbox();
+  applyLang(currentLang);
   bindEvents();
 
   const initialHash = (window.location && window.location.hash || "").replace(/^#/, "");
