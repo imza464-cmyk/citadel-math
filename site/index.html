@@ -654,7 +654,8 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
             <tr><td>Lambert Transferi (Curtis Örnek 5.2 &amp; 90° LEO)</td><td class="mono">v₁=[-5.9925, 1.9254, 3.2456] km/s · ε &amp; h</td><td class="mono">astrodynamics.rs (4 test)</td><td><span class="tag ok">&lt; 2 m/s · korunum &lt; 1e-10</span></td></tr>
             <tr><td>IEEE 1788-2015 Interval64 Bağımsız Kahinleri</td><td class="mono">25.000+ tam ikili BigInt + 80-basamak Decimal</td><td class="mono">interval.rs (11) &amp; test_interval_oracle.py</td><td><span class="tag ok">0/1-ULP · float_roundtrip PASS</span></td></tr>
             <tr><td>Modüler Rust Birim &amp; Entegrasyon Testleri (21/23 Modül)</td><td class="mono">proof_kernel:24 · interval:11 · flow/cfd3d/panel_bl/vlm3d/prop:11 · diğer modüller:48 + 5 entegrasyon</td><td class="mono">cargo test</td><td><span class="tag ok">99/99 Rust Testi PASS</span></td></tr>
-            <tr><td>MCP 16 Araç, Güvenlik &amp; 80-Basamak Oracle</td><td class="mono">16 MCP + 11 RCE + ikili/wheel + canlı Rust oracle</td><td class="mono">unittest discover -s tests</td><td><span class="tag ok">35/35 Python Testi · 0 eval()</span></td></tr>
+            <tr><td>MCP 16 Araç, Güvenlik &amp; 80-Basamak Oracle</td><td class="mono">16 MCP + 11 RCE + ikili/wheel + canlı Rust oracle + slop_audit</td><td class="mono">unittest discover -s tests</td><td><span class="tag ok">41/41 Python Testi · 0 eval()</span></td></tr>
+            <tr><td>Anti-AI-Slop v2.1 Otomatik Site Kapısı (<a href="./slop-audit/" data-site-href="./slop-audit/">Canlı Araç</a>)</td><td class="mono">32 kural · 1.111 canlı site kalibreli · CI ≤ 15/100</td><td class="mono">scripts/slop_audit.py</td><td><span class="tag ok">0/100 CLEAN · 10/10 Sayfa</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -695,6 +696,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
   <footer class="site-footer">
     <div class="mono">Citadel-Math v0.2.2 · © 2026 Mekserina Karaosmanoğlu · AGPL-3.0 / Commercial · Kullanım gönüllüdür (AS IS)</div>
     <div class="footer-links">
+      <a href="./slop-audit/" data-site-href="./slop-audit/">Anti-AI-Slop v2.1</a>
       <a href="https://github.com/imza464-cmyk/citadel-math" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.2" target="_blank" rel="noopener">Releases</a>
       <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING</a>
@@ -722,7 +724,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
-  <script src="./data/ssot_bundle.js?v=7e0a549fb9"></script>
+  <script src="./data/ssot_bundle.js?v=8eb2c07f01"></script>
   <script src="./app.js?v=cf2b67432b"></script>
 </body>
 </html>

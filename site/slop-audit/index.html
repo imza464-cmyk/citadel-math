@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>Anti-AI-Slop Denetleyicisi v2.1 — 32 Kurallı Web &amp; Metin Analizi | Citadel-Math</title>
+  <meta name="description" content="Citadel-Math Anti-AI-Slop v2.1: 32 deterministik kuralla HTML, CSS ve Türkçe/İngilizce metinlerde AI şablon parmak izlerini tarayıcıda yerel olarak denetleyin. 1.111 canlı sitede kalibre edildi.">
+  <meta property="og:title" content="Anti-AI-Slop Denetleyicisi v2.1 | Citadel-Math">
+  <meta property="og:description" content="32 deterministik kural, 5 boyut, 1.111 canlı sitede ampirik kalibrasyon ve otomatik CI kapısı.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://imza464-cmyk.github.io/citadel-math/slop-audit/">
+  <link rel="canonical" href="https://imza464-cmyk.github.io/citadel-math/slop-audit/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161b26'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='14' fill='%2360a5fa'%3EZ7%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .sa-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin: 14px 0; }
+    .sa-box label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 6px; color: var(--text-dim); }
+    .sa-box textarea { width: 100%; min-height: 220px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; resize: vertical; }
+    .sa-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 16px; }
+    .sa-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); margin-bottom: 12px; }
+    .sa-score { font-size: 1.8rem; font-weight: 700; color: var(--text); }
+    .sa-dims { display: grid; gap: 6px; margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+    .sa-dim-row { display: grid; grid-template-columns: 150px 1fr 42px; align-items: center; gap: 10px; font-size: 0.8rem; }
+    .sa-bar { height: 7px; border-radius: 3px; background: var(--border); overflow: hidden; }
+    .sa-fill { height: 100%; background: var(--accent); }
+    .sa-pass { padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 0.86rem; color: var(--ok); }
+    .tag.warn { background: #fef3c7; color: #92400e; }
+    .tag.err { background: #fee2e2; color: #991b1b; }
+    @media (max-width: 820px) { .sa-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">İçeriğe geç</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="../" class="brand">
+        <span class="brand-mark">Z⁷</span>
+        <span>citadel-math</span>
+        <span class="version-pill">v0.2.2</span>
+      </a>
+      <nav class="topnav" aria-label="Gezinme">
+        <a class="nav-pill" href="../">Ana Kılavuz</a>
+        <a class="nav-pill" href="../iha-3d-cfd/">3D İHA CFD</a>
+        <a class="nav-pill active" href="./">Anti-AI-Slop v2.1</a>
+        <a class="nav-pill" href="../performans-ve-indir/">Hız &amp; İndir</a>
+      </nav>
+      <div class="topbar-actions">
+        <a class="icon-btn" href="https://github.com/imza464-cmyk/citadel-math/blob/main/scripts/slop_audit.py" target="_blank" rel="noopener" title="scripts/slop_audit.py Kaynak Kodu">GH</a>
+        <button id="themeToggle" class="icon-btn" aria-label="Tema değiştir" title="Tema değiştir">☀</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="page-wrap">
+    <section class="section active">
+      <h1>Anti-AI-Slop Denetleyicisi v2.1</h1>
+      <p>HTML, CSS ve Türkçe/İngilizce sayfa metinlerindeki AI şablon klişelerini 5 boyutta, 32 deterministik kuralla ölçen açık kaynaklı denetim aracı. Tarayıcıda tamamen yerel çalışır; sunucuya veri göndermez. Citadel-Math sitesinin her derlemesinde otomatik kalite kapısı olarak koşar.</p>
+
+      <h2>1. Tarayıcı İçi Canlı Denetim (0 Sunucu · 32 Kural)</h2>
+      <div class="sa-toolbar">
+        <button id="runAuditBtn" class="btn primary">Denetle</button>
+        <button class="btn" data-preset="clean">Örnek: Temiz Mühendislik</button>
+        <button class="btn" data-preset="slop">Örnek: AI-Slop Şablonu</button>
+        <button class="btn" data-preset="tr_llm">Örnek: Türkçe LLM Metni</button>
+        <label class="btn" style="cursor:pointer;">Dosya Yükle (.html/.css)<input id="fileUpload" type="file" accept=".html,.htm,.css,.txt,.md" multiple hidden></label>
+        <button id="clearAuditBtn" class="btn">Temizle</button>
+      </div>
+
+      <div class="sa-grid">
+        <div class="sa-box">
+          <label for="htmlInput">HTML veya Düz Metin</label>
+          <textarea id="htmlInput" spellcheck="false" placeholder="HTML kodunu veya sayfa metnini buraya yapıştırın..."></textarea>
+        </div>
+        <div class="sa-box">
+          <label for="cssInput">CSS (İsteğe Bağlı)</label>
+          <textarea id="cssInput" spellcheck="false" placeholder="Harici styles.css içeriğini buraya yapıştırın..."></textarea>
+        </div>
+      </div>
+
+      <div id="auditOutput"></div>
+
+      <h2>2. Citadel-Math Otomatik CI Öz-Denetim Raporu</h2>
+      <p>Her <code>python site/build_site.py</code> çalıştırmasında ve GitHub Pages yayın hattında <code>scripts/slop_audit.py site/ --all-pages --max-score 15</code> otomatik koşar; herhangi bir sayfa 15 puanı geçerse yayın durdurulur. Aşağıdaki tablo son derlemede otomatik üretilen <code>site/data/slop_report.json</code> dosyasından okunur.</p>
+      <div id="selfAuditBox"><p class="mono" style="font-size:0.8rem;color:var(--text-dim);">Rapor yükleniyor…</p></div>
+
+      <h2>3. 1.111 Canlı Web Sitesi Ampirik Kalibrasyon Özeti</h2>
+      <p>Kurallar 8 açık kaynaklı anti-slop GitHub deposu, Kobak et al. (2024, 14M belge) ve Liang et al. (2024, 950k makale) verileri üzerine kurulup 1.311 kamusal alan adında (1.111 başarılı, 17 bot kapısı saygıyla atlandı) ve 25 CSR SPA sayfasında doğrulandı:</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Kohort (Canlı Web)</th><th>Başarılı (n)</th><th>Ortalama</th><th>Medyan</th><th>%CLEAN (≤15)</th><th>%AI_SLOP (≥40)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GitHub Tailwind / SaaS UI</td><td class="mono">166</td><td class="mono">21.4</td><td class="mono">18.0</td><td class="mono">41.0%</td><td class="mono">16.9%</td></tr>
+            <tr><td>GitHub AI &amp; LLM Projeleri</td><td class="mono">170</td><td class="mono">19.5</td><td class="mono">17.0</td><td class="mono">42.4%</td><td class="mono">11.2%</td></tr>
+            <tr><td>Show HN Yeni Lansmanlar</td><td class="mono">112</td><td class="mono">12.1</td><td class="mono">8.0</td><td class="mono">67.0%</td><td class="mono">4.5%</td></tr>
+            <tr><td>GitHub Sistem &amp; Altyapı (v2.1 kalibreli)</td><td class="mono">82</td><td class="mono">3.6</td><td class="mono">0.0</td><td class="mono">91.5%</td><td class="mono">0.0%</td></tr>
+            <tr><td>Tranco Top-5K Örneklemi</td><td class="mono">116</td><td class="mono">6.2</td><td class="mono">6.0</td><td class="mono">88.8%</td><td class="mono">0.0%</td></tr>
+            <tr><td>Hacker News Makale &amp; Bloglar</td><td class="mono">144</td><td class="mono">4.7</td><td class="mono">0.0</td><td class="mono">93.8%</td><td class="mono">0.7%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>4. Canlı URL, Sitemap ve Toplu Tarama (CLI)</h2>
+      <p>Tarayıcı güvenlik kuralları (CORS) üçüncü parti web sitelerinin doğrudan tarayıcıdan indirilmesini engeller. Canlı URL (CSR SPA için otomatik headless Chromium dâhil), XML sitemap veya binlerce URL'lik toplu tarama için sıfır bağımlılıklı Python CLI aracını kullanın:</p>
+      <div class="code-head">
+        <span>CLI Kullanımı (Python stdlib · Harici paket gerekmez)</span>
+        <button class="mini-btn" data-copy="python scripts/slop_audit.py --url https://v0.dev">Kopyala</button>
+      </div>
+      <pre class="code-block"># Tek canlı URL (ince SPA tespit ederse otomatik headless Chromium ile DOM okur)
+python scripts/slop_audit.py --url https://v0.dev
+
+# Kendi statik sitenizin tüm sayfalarını CI kapısıyla denetle
+python scripts/slop_audit.py site/ --all-pages --max-score 15 --write-report site/data/slop_report.json
+
+# Binlerce URL için eşzamanlı akışlı (streaming JSONL) toplu tarayıcı
+python scripts/slop_audit.py --crawl urls.txt --workers 24 --limit 5000 --out corpus.jsonl</pre>
+
+      <h2>Bilinen Sınırlar (Known Limitations)</h2>
+      <ul class="plain-list">
+        <li>Bu araç bir "yazar tespiti" (AI authorship classifier) değil, deterministik bir görsel/yerleşim/üslup şablon denetleyicisidir.</li>
+        <li>Ekran görüntüsü pikseli yerine HTML DOM, CSS kuralları ve görünür metni inceler; tamamen hash'lenmiş CSS-in-JS sınıflarında bazı görsel kurallar yakalanmayabilir.</li>
+        <li>Bot korumalı sayfalar (HTTP 403, Cloudflare Turnstile, CAPTCHA) aşılmaya çalışılmaz ve <code>blocked</code> olarak ayrılır.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="mono">Citadel-Math v0.2.2 · Anti-AI-Slop v2.1 · © 2026 Mekserina Karaosmanoğlu · AGPL-3.0 / Commercial</div>
+    <div class="footer-links">
+      <a href="../">Ana Sayfa</a>
+      <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/scripts/slop_audit.py" target="_blank" rel="noopener">slop_audit.py</a>
+      <a href="https://github.com/imza464-cmyk/citadel-math" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </footer>
+
+  <script src="./auditor.js"></script>
+</body>
+</html>

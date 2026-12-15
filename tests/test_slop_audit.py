@@ -106,9 +106,10 @@ class TestSlopAuditV2(unittest.TestCase):
     def test_citadel_site_passes_clean_gate(self):
         site_dir = ROOT_DIR / "site"
         if (site_dir / "index.html").is_file():
-            score, findings, meta = slop_audit.audit_local_path(site_dir)
-            self.assertLessEqual(score, 15, f"Citadel site exceeded CLEAN gate: {findings}")
-            self.assertEqual(meta["verdict"], "CLEAN")
+            rep = slop_audit.audit_site_directory(site_dir, max_score=15)
+            self.assertTrue(rep["passed"], f"Citadel site exceeded CLEAN gate: {rep['pages']}")
+            self.assertGreaterEqual(rep["pages_audited"], 9)
+            self.assertLessEqual(rep["max_score"], 15)
 
     def test_bot_challenge_detected_without_bypass(self):
         cf_html = "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>cf-turnstile</body></html>"

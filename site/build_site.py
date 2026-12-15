@@ -93,6 +93,22 @@ def main() -> None:
 
     hashes = stamp_asset_hashes()
     subprocess.run([sys.executable, os.path.join(SITE_DIR, "build_pages.py")], check=True)
+    slop_script = os.path.join(ROOT_DIR, "scripts", "slop_audit.py")
+    if os.path.isfile(slop_script):
+        slop_report = os.path.join(SITE_DIR, "data", "slop_report.json")
+        subprocess.run(
+            [
+                sys.executable,
+                slop_script,
+                SITE_DIR,
+                "--all-pages",
+                "--max-score",
+                "15",
+                "--write-report",
+                slop_report,
+            ],
+            check=True,
+        )
     size_kb = os.path.getsize(OUT_PATH) / 1024.0
     print(
         f"[OK] Generated {OUT_PATH} ({size_kb:.1f} KB) | "

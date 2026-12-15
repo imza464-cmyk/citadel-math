@@ -7,6 +7,7 @@ on:
       - "site/**"
       - "database/**"
       - "data/**"
+      - "scripts/slop_audit.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -36,12 +37,12 @@ jobs:
         run: python site/build_site.py
 
       - name: Verify JavaScript syntax (node --check)
-        run: node --check site/app.js && node --check site/data/ssot_bundle.js
+        run: node --check site/app.js && node --check site/data/ssot_bundle.js && node --check site/slop-audit/auditor.js
 
       - name: Prepare static site output
         run: |
           mkdir -p _site
-          cp -r site/index.html site/styles.css site/app.js site/robots.txt site/sitemap.xml site/og-card.svg site/og-card.png site/uav-3d-preview.png site/google26a3aba59ca8812e.html site/data site/uav-3d-studio site/z7-boyut-analizi site/iha-3d-cfd site/fizik-yasalari site/z7-sembol-ontolojisi site/nist-codata-sabitleri site/muhendislik-malzemeleri site/kmath-mcp-sunucusu site/performans-ve-indir _site/
+          cp -r site/index.html site/styles.css site/app.js site/robots.txt site/sitemap.xml site/og-card.svg site/og-card.png site/uav-3d-preview.png site/google26a3aba59ca8812e.html site/data site/uav-3d-studio site/slop-audit site/z7-boyut-analizi site/iha-3d-cfd site/fizik-yasalari site/z7-sembol-ontolojisi site/nist-codata-sabitleri site/muhendislik-malzemeleri site/kmath-mcp-sunucusu site/performans-ve-indir _site/
           touch _site/.nojekyll
 
       - name: Configure GitHub Pages

@@ -1,0 +1,173 @@
+{
+  "tool": "Citadel Slop Audit v2.1",
+  "rule_count": 32,
+  "generated_utc": "2026-12-15T02:43:03Z",
+  "max_score_gate": 15,
+  "passed": true,
+  "pages_audited": 10,
+  "max_score": 0,
+  "mean_score": 0,
+  "clean_pages": 10,
+  "pages": [
+    {
+      "path": "index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1810,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "fizik-yasalari/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1810,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "iha-3d-cfd/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1811,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "kmath-mcp-sunucusu/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1810,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "muhendislik-malzemeleri/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1808,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "nist-codata-sabitleri/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1808,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "performans-ve-indir/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1809,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "slop-audit/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 402,
+      "burstiness_cv": null,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "z7-boyut-analizi/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1810,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    },
+    {
+      "path": "z7-sembol-ontolojisi/index.html",
+      "score": 0,
+      "verdict": "CLEAN",
+      "word_count": 1810,
+      "burstiness_cv": 0.41,
+      "finding_count": 0,
+      "dimension_scores": {
+        "visual": 0,
+        "layout": 0,
+        "lexicon": 0,
+        "rhetoric": 0,
+        "padding": 0
+      },
+      "rules": []
+    }
+  ]
+}

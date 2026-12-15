@@ -101,6 +101,7 @@ def build_page(src: str, sec: str, slug: str, title: str, desc: str) -> str:
     doc = doc.replace('src="./app.js', 'src="../app.js')
     doc = doc.replace('src="./uav-3d-preview.png', 'src="../uav-3d-preview.png')
     doc = doc.replace('href="./uav-3d-studio/', 'href="../uav-3d-studio/')
+    doc = doc.replace('href="./slop-audit/', 'href="../slop-audit/')
 
     # Bölümü statik olarak aktif yap (JS'siz tarayıcı/bot da doğru içeriği görsün).
     doc = doc.replace('<section id="sec-overview" class="section active">', '<section id="sec-overview" class="section">')
@@ -119,6 +120,8 @@ def _js(s: str) -> str:
 
 def write_sitemap(today: str) -> None:
     rows = [(BASE_URL, "1.0")] + [(f"{BASE_URL}{slug}/", "0.8") for slug, _t, _d in PAGES.values()]
+    if os.path.isfile(os.path.join(SITE_DIR, "slop-audit", "index.html")):
+        rows.append((f"{BASE_URL}slop-audit/", "0.8"))
     body = "\n".join(
         f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>{pr}</priority>\n  </url>"
         for loc, pr in rows

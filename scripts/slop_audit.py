@@ -45,6 +45,7 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -988,11 +989,63 @@ def audit_local_path(target: Path) -> Tuple[int, List[SlopFinding], Dict[str, ob
     else:
         html_path = target
         css_paths = sorted(target.parent.glob("*.css"))
+        if not css_paths and (target.parent.parent / "styles.css").is_file():
+            css_paths = [target.parent.parent / "styles.css"]
     if not html_path.is_file():
         raise FileNotFoundError(f"HTML dosyası bulunamadı: {html_path}")
     html_raw = html_path.read_text(encoding="utf-8", errors="replace")
     css_sources = [(p.name, p.read_text(encoding="utf-8", errors="replace")) for p in css_paths]
     return analyze_document(html_raw, css_sources, source_label=str(html_path))
+
+
+def audit_site_directory(site_dir: Path, max_score: int = 15) -> Dict[str, object]:
+    """Automatically audits root index.html and all subpage index.html files under a static site directory."""
+    pages_found: List[Path] = []
+    if (site_dir / "index.html").is_file():
+        pages_found.append(site_dir / "index.html")
+    for sub in sorted(site_dir.iterdir()):
+        if not sub.is_dir() or sub.name in ("data", "uav-3d-studio", ".git", "node_modules"):
+            continue
+        idx = sub / "index.html"
+        if idx.is_file():
+            pages_found.append(idx)
+
+    root_css = [(p.name, p.read_text(encoding="utf-8", errors="replace")) for p in sorted(site_dir.glob("*.css"))]
+    page_rows: List[Dict[str, object]] = []
+    for p in pages_found:
+        rel = p.relative_to(site_dir).as_posix()
+        html_raw = p.read_text(encoding="utf-8", errors="replace")
+        local_css = [(c.name, c.read_text(encoding="utf-8", errors="replace")) for c in sorted(p.parent.glob("*.css"))]
+        css_sources = local_css if p.parent == site_dir else (local_css + root_css)
+        score, findings, meta = analyze_document(html_raw, css_sources, source_label=rel)
+        page_rows.append(
+            {
+                "path": rel,
+                "score": score,
+                "verdict": meta["verdict"],
+                "word_count": meta["word_count"],
+                "burstiness_cv": meta["burstiness_cv"],
+                "finding_count": len(findings),
+                "dimension_scores": meta["dimension_scores"],
+                "rules": [f.rule_id for f in findings],
+            }
+        )
+
+    scores = [int(r["score"]) for r in page_rows]
+    max_s = max(scores) if scores else 0
+    mean_s = round(statistics.mean(scores), 2) if scores else 0.0
+    return {
+        "tool": "Citadel Slop Audit v2.1",
+        "rule_count": 32,
+        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "max_score_gate": max_score,
+        "passed": all(s <= max_score for s in scores),
+        "pages_audited": len(page_rows),
+        "max_score": max_s,
+        "mean_score": mean_s,
+        "clean_pages": sum(1 for s in scores if s <= 15),
+        "pages": page_rows,
+    }
 
 
 def fetch_url_bytes(url: str, timeout: float = 8.0, max_bytes: int = 1_500_000) -> bytes:
@@ -1159,13 +1212,17 @@ def main() -> None:
     parser.add_argument(
         "--render",
         choices=("off", "auto", "always"),
-        default="off",
-        help="Headless JS rendering for CSR SPAs: off (fast HTTP), auto (upgrade thin SPA HTML), always (default: off)",
+        default=None,
+        help="Headless JS rendering for CSR SPAs: off, auto (default for --url), always",
     )
+    parser.add_argument("--all-pages", action="store_true", help="Audit root and all subpage index.html files in target site directory")
+    parser.add_argument("--write-report", help="Write verified JSON audit report to file (e.g. site/data/slop_report.json)")
     parser.add_argument("--out", help="Optional JSONL output path for --crawl / --benchmark")
     parser.add_argument("--max-score", type=int, default=15, help="Max passing slop score for CI exit code (default: 15)")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
     args = parser.parse_args()
+    batch_render = args.render or "off"
+    url_render = args.render or "auto"
 
     if args.benchmark:
         groups = json.loads(Path(args.benchmark).read_text(encoding="utf-8"))
@@ -1173,7 +1230,7 @@ def main() -> None:
         report: Dict[str, object] = {}
         rule_freq: Counter[str] = Counter()
         for gname, urls in groups.items():
-            recs = run_batch_crawl(urls, args.workers, args.timeout, None, render_mode=args.render)
+            recs = run_batch_crawl(urls, args.workers, args.timeout, None, render_mode=batch_render)
             ok = [r for r in recs if r["status"] == "ok"]
             blocked = sum(1 for r in recs if r["status"] == "blocked")
             scores = [int(r["meta"]["slop_score"]) for r in ok]
@@ -1217,7 +1274,7 @@ def main() -> None:
     if args.sitemap:
         xml_txt = fetch_url_bytes(args.sitemap, timeout=args.timeout).decode("utf-8", errors="replace")
         urls = re.findall(r"<loc>\s*(https?://[^<\s]+)\s*</loc>", xml_txt, flags=re.I)[: max(1, args.limit)]
-        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None, render_mode=args.render)
+        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None, render_mode=batch_render)
         ok = [r for r in recs if r["status"] == "ok"]
         blocked = sum(1 for r in recs if r["status"] == "blocked")
         scores = [int(r["meta"]["slop_score"]) for r in ok]
@@ -1239,7 +1296,7 @@ def main() -> None:
             for ln in Path(args.crawl).read_text(encoding="utf-8").splitlines()
             if ln.strip() and not ln.strip().startswith("#")
         ][: max(1, args.limit)]
-        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None, render_mode=args.render)
+        recs = run_batch_crawl(urls, args.workers, args.timeout, Path(args.out) if args.out else None, render_mode=batch_render)
         ok = [r for r in recs if r["status"] == "ok"]
         blocked = sum(1 for r in recs if r["status"] == "blocked")
         rendered = sum(1 for r in ok if r["meta"].get("rendered_js"))
@@ -1258,7 +1315,7 @@ def main() -> None:
         return
 
     if args.url:
-        rec = audit_live_url(args.url, timeout=args.timeout, render_mode=args.render)
+        rec = audit_live_url(args.url, timeout=args.timeout, render_mode=url_render)
         if rec["status"] != "ok":
             print(f"[{rec['status'].upper()}] {rec['url']}: {rec.get('error')}", file=sys.stderr)
             sys.exit(2)
@@ -1272,7 +1329,34 @@ def main() -> None:
     if not args.target:
         parser.error("Provide a local target path, --url, --crawl, or --benchmark.")
 
-    score, findings, meta = audit_local_path(Path(args.target))
+    target_path = Path(args.target)
+    if args.all_pages and target_path.is_dir():
+        rep = audit_site_directory(target_path, max_score=args.max_score)
+        if args.write_report:
+            rp = Path(args.write_report)
+            rp.parent.mkdir(parents=True, exist_ok=True)
+            rp.write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            print("=" * 76)
+            print(
+                f"SLOP AUDIT v2.1 SITE GATE ({rep['pages_audited']} pages): "
+                f"Max={rep['max_score']}/100 | Mean={rep['mean_score']} | "
+                f"CLEAN={rep['clean_pages']}/{rep['pages_audited']} | Gate<={args.max_score}: {'PASS' if rep['passed'] else 'FAIL'}"
+            )
+            print("=" * 76)
+            for row in rep["pages"]:
+                rtxt = ",".join(row["rules"]) or "none"
+                print(f"  {row['score']:3d}/100 ({row['verdict']:7s})  {row['path']:34s}  words={row['word_count']:4d}  rules={rtxt}")
+            print("=" * 76)
+        sys.exit(0 if rep["passed"] else 1)
+
+    score, findings, meta = audit_local_path(target_path)
+    if args.write_report:
+        rp = Path(args.write_report)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps({"meta": meta, "findings": [asdict(f) for f in findings]}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.json:
         print(json.dumps({"meta": meta, "findings": [asdict(f) for f in findings]}, ensure_ascii=False, indent=2))
     else:
