@@ -151,10 +151,38 @@
   }
   [data-theme="light"] .lbl3d { background: rgba(244,247,251,0.88); }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  #glCanvas { touch-action: none; }
   @media (max-width: 1000px) {
     .sidebar-left { width: 185px; }
     .sidebar-right { width: 280px; }
     .mini-legend, .probe-box { display: none; }
+  }
+  /* Telefon: paneller alttan açılan tek sayfa, 3B sahne her zaman görünür */
+  @media (max-width: 760px) {
+    .topbar { padding: 0 8px; gap: 6px; }
+    .brand { font-size: 12px; }
+    .brand .badge, .top-meta { display: none; }
+    .top-actions {
+      flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; padding: 4px 0;
+    }
+    .top-actions::-webkit-scrollbar { display: none; }
+    .top-actions button { padding: 6px 9px; font-size: 11.5px; }
+    .sidebar-left, .sidebar-right {
+      top: auto; left: 8px; right: 8px; width: auto;
+      bottom: 74px; max-height: 46vh; max-height: 46dvh;
+      box-shadow: 0 -6px 24px rgba(0,0,0,0.35);
+    }
+    .tree-item { padding: 6px 4px; font-size: 12.5px; }
+    .tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: 0 0 auto; padding: 6px 10px; font-size: 11px; }
+    .fld input, .fld select { font-size: 16px; padding: 6px 8px; }
+    .legend-bar {
+      min-width: 0; width: calc(100vw - 16px); bottom: 8px; padding: 6px 10px;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+    #cbPalette { display: none; }
   }
 </style>
 </head>
@@ -1777,24 +1805,87 @@ window.addEventListener("mousemove", e => {
 });
 canvas.addEventListener("wheel", e => { e.preventDefault(); camDist = Math.max(0.75, Math.min(8.5, camDist * (1 + e.deltaY * 0.001))); scheduleRender(); }, { passive: false });
 
+// Dokunmatik: tek parmak yörünge, iki parmak çimdik-yakınlaştırma + kaydırma.
+const touches = new Map();
+let pinchDist = 0, pinchMidX = 0, pinchMidY = 0;
+function touchSpan() {
+  const p = [...touches.values()];
+  return {
+    d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y),
+    mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2,
+  };
+}
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return;
+  e.preventDefault();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* yakalama desteklenmiyorsa sorun değil */ }
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) { const s = touchSpan(); pinchDist = s.d; pinchMidX = s.mx; pinchMidY = s.my; }
+});
+canvas.addEventListener("pointermove", e => {
+  const prev = touches.get(e.pointerId);
+  if (!prev) return;
+  e.preventDefault();
+  if (touches.size === 1) {
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    camYaw -= dx * 0.0085; camPitch = Math.max(-1.45, Math.min(1.45, camPitch + dy * 0.0085));
+    prev.x = e.clientX; prev.y = e.clientY;
+    scheduleRender();
+    return;
+  }
+  prev.x = e.clientX; prev.y = e.clientY;
+  if (touches.size !== 2) return;
+  const s = touchSpan();
+  if (pinchDist > 0 && s.d > 0) camDist = Math.max(0.75, Math.min(8.5, camDist * (pinchDist / s.d)));
+  const k = camDist * 0.0014, dx = s.mx - pinchMidX, dy = s.my - pinchMidY;
+  tx -= Math.cos(camYaw) * dx * k; tz -= Math.sin(camYaw) * dx * k; ty += dy * k;
+  pinchDist = s.d; pinchMidX = s.mx; pinchMidY = s.my;
+  scheduleRender();
+});
+function endTouch(e) {
+  if (!touches.delete(e.pointerId)) return;
+  if (touches.size === 2) { const s = touchSpan(); pinchDist = s.d; pinchMidX = s.mx; pinchMidY = s.my; }
+  else pinchDist = 0;
+}
+canvas.addEventListener("pointerup", endTouch);
+canvas.addEventListener("pointercancel", endTouch);
+
 document.querySelectorAll("button[data-mode]").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("button[data-mode]").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); mode = b.dataset.mode; updateSliceTexture(); scheduleRender();
 }));
+// Dikey (telefon) ekranda yatay görüş açısı daralır: kamerayı uzaklaştırıp kanadı kadraja sığdır.
+function fitDist(d) {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  return Math.min(8.5, d * Math.max(1, Math.min(1.9, 0.9 / aspect)));
+}
+camDist = fitDist(camDist);
 document.querySelectorAll("button[data-cam]").forEach(b => b.addEventListener("click", () => {
   tx = 0.14; ty = 0.02; tz = 0;
-  if (b.dataset.cam === "iso") { camYaw = 0.68; camPitch = 0.36; camDist = 3.55; }
-  if (b.dataset.cam === "side") { camYaw = 0.0; camPitch = 0.0; camDist = 2.65; }
-  if (b.dataset.cam === "top") { camYaw = 0.0; camPitch = 1.44; camDist = 3.35; }
-  if (b.dataset.cam === "front") { camYaw = -1.57; camPitch = 0.14; camDist = 2.85; }
+  if (b.dataset.cam === "iso") { camYaw = 0.68; camPitch = 0.36; camDist = fitDist(3.55); }
+  if (b.dataset.cam === "side") { camYaw = 0.0; camPitch = 0.0; camDist = fitDist(2.65); }
+  if (b.dataset.cam === "top") { camYaw = 0.0; camPitch = 1.44; camDist = fitDist(3.35); }
+  if (b.dataset.cam === "front") { camYaw = -1.57; camPitch = 0.14; camDist = fitDist(2.85); }
   scheduleRender();
 }));
-document.getElementById("btnToggleLeft").addEventListener("click", e => {
-  document.getElementById("panelLeft").classList.toggle("collapsed"); e.target.classList.toggle("active");
-});
-document.getElementById("btnToggleRight").addEventListener("click", e => {
-  document.getElementById("panelRight").classList.toggle("collapsed"); e.target.classList.toggle("active");
-});
+// Telefonda iki panel aynı anda sahneyi kapatmasın: açılışta kapalı, açıkken tek panel.
+const phoneLayout = window.matchMedia("(max-width: 760px)");
+const panelPairs = [
+  [document.getElementById("panelLeft"), document.getElementById("btnToggleLeft")],
+  [document.getElementById("panelRight"), document.getElementById("btnToggleRight")],
+];
+function setPanel(i, open) {
+  const [panel, btn] = panelPairs[i];
+  panel.classList.toggle("collapsed", !open); btn.classList.toggle("active", open);
+}
+function togglePanel(i) {
+  const open = panelPairs[i][0].classList.contains("collapsed");
+  setPanel(i, open);
+  if (open && phoneLayout.matches) setPanel(1 - i, false);
+}
+if (phoneLayout.matches) { setPanel(0, false); setPanel(1, false); }
+document.getElementById("btnToggleLeft").addEventListener("click", () => togglePanel(0));
+document.getElementById("btnToggleRight").addEventListener("click", () => togglePanel(1));
 document.getElementById("btnTheme").addEventListener("click", e => {
   lightTheme = !lightTheme;
   document.documentElement.setAttribute("data-theme", lightTheme ? "light" : "dark");
