@@ -1000,15 +1000,18 @@ def kmath_prove_identity(
 
 @_async_mcp_tool
 def kmath_interval_eval(
-    expression: Annotated[str, Field(description="Sembolik matematiksel ifade (örn: '(P * r) / t' veya '(g_0 * I_sp) * ln(m_0 / m_f)').")],
-    intervals_json: Annotated[str, Field(description="Değişken aralık haritası JSON'u: '{\"x\": [lo, hi], ...}' (örn: '{\"P\": [390000, 410000], \"r\": [1.795, 1.805], \"t\": [0.0049, 0.0051]}').")],
-    diff_var: Annotated[str, Field(description="Opsiyonel sembolik türev alınacak değişken adı (örn: 't', 'I_sp').")] = "",
+    expression: Annotated[str, Field(description="Symbolic math expression parsed with zero-eval AST. Supports +, -, *, /, ^ and sin, cos, tan, exp, ln, sqrt, abs (e.g., '(P * r) / t').")],
+    intervals_json: Annotated[str, Field(description="JSON object mapping each variable in expression to finite [lo, hi] bounds with lo <= hi (e.g., '{\"P\": [390000, 410000], \"r\": [1.795, 1.805], \"t\": [0.0049, 0.0051]}').")],
+    diff_var: Annotated[str, Field(description="Optional variable name to compute an exact symbolic derivative for (empty string '' to skip; e.g., 't').")] = "",
 ) -> str:
-    """IEEE-754 dışa yuvarlamalı Interval64, bağımlılık eleyen Taylor/Mean-Value aralığı, Dual64 tam gradyan ve sembolik türev hesaplar.
+    """Evaluate worst-case tolerance bounds using IEEE 1788-2015 outward-rounded Interval64 arithmetic, Taylor/Mean-Value tightening, Dual64 midpoint gradient, and optional symbolic differentiation.
+
+    Rejects malformed JSON, missing variables, or division by intervals containing 0 with status='error'.
+    Returns JSON with keys: status, outward_interval, taylor_mean_value_interval, taylor_width, midpoint_value_and_gradient, symbolic_derivative.
 
     Example:
         kmath_interval_eval("(P * r) / t", '{"P": [390000, 410000], "r": [1.795, 1.805], "t": [0.0049, 0.0051]}', "t")
-        -> {"status": "ok", "outward_interval": [137260784.31, 151030612.25], ...}
+        -> {"status": "ok", "outward_interval": [137264705.8823529, 151030612.244898], ...}
     """
     cmd = ["mcp", "interval_eval", expression, intervals_json]
     if diff_var.strip():
@@ -1156,10 +1159,13 @@ def kmath_buckingham_pi(
 
 @_async_mcp_tool
 def kmath_pareto_front(
-    objectives_json: Annotated[str, Field(description="Amaç tanım dizisi JSON'u (örn: '[{\"name\": \"mass_kg\", \"direction\": \"min\", \"unit\": \"kg\"}, {\"name\": \"safety_factor\", \"direction\": \"max\", \"unit\": \"x\"}]').")],
-    candidates_json: Annotated[str, Field(description="Aday noktalar dizisi JSON'u (örn: '[{\"id\": \"A\", \"values\": [1000.0, 1.4]}, {\"id\": \"B\", \"values\": [1220.0, 2.1]}]').")],
+    objectives_json: Annotated[str, Field(description="JSON array of objective objects {\"name\": str, \"direction\": \"min\" | \"max\", \"unit\"?: str} in order (e.g., '[{\"name\": \"mass_kg\", \"direction\": \"min\", \"unit\": \"kg\"}, {\"name\": \"sf\", \"direction\": \"max\", \"unit\": \"x\"}]').")],
+    candidates_json: Annotated[str, Field(description="JSON array of candidate objects {\"id\": str, \"values\": [float, ...]} where values length and order match objectives_json (e.g., '[{\"id\": \"A\", \"values\": [1000.0, 1.4]}, {\"id\": \"B\", \"values\": [1220.0, 2.1]}]').")],
 ) -> str:
-    """Çok amaçlı kesin Pareto cephesi (Exact Skyline / NSGA-II Rank 0), kalabalık mesafesi, Ütopya/Nadir vektörleri, uzlaşma diz-noktası (Knee) ve 2B süpürme hiperhacmini hesaplar.
+    """Compute exact multi-objective Pareto optimality (Rank-0 Skyline), NSGA-II crowding distances, Utopia/Nadir reference vectors, compromise knee point, and 2D dominated hypervolume.
+
+    Rejects mismatched objective/value dimensions, invalid direction strings, or malformed JSON with status='error'.
+    Returns JSON with keys: status, pareto_front, crowding_distances, utopia, nadir, knee_point, hypervolume_2d.
 
     Example:
         kmath_pareto_front('[{"name": "mass_kg", "direction": "min"}, {"name": "sf", "direction": "max"}]', '[{"id": "A", "values": [1000.0, 1.4]}, {"id": "B", "values": [1220.0, 2.1]}]')
