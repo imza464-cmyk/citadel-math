@@ -157,7 +157,7 @@
     "spec.r3k": "Numerical & Algebraic Core",
     "spec.r3v": "Overflow-checked <code>i64</code> polynomial/rational equivalence (<code>GuardedPoly</code>), IEEE 1788-2015 outward-rounded <code>Interval64</code> + <code>Dual64</code>, integer Buckingham-Pi, RK4/RK4(5), NASA SP-8007 buckling.",
     "spec.r4k": "Tests & Measured Latency",
-    "spec.r4v": "99 Rust tests (0 unsafe), 35 Python/MCP tests (0 eval), 20 Rust + 13 Python audit checks · MCP p50: 5.30 ms · Single binary: 1.14 MB (Win) / 1.49 MB (Linux).",
+    "spec.r4v": "99 Rust tests (0 unsafe), 44 Python/MCP tests (0 eval), 20 Rust + 13 Python audit checks · Rust MCP p50: 11.3–19.0 ms (Win subprocess) · Single binary: 2.17 MB (Win).",
     "spec.r5k": "Interfaces",
     "spec.r5v": "CLI (<code>kmath</code>), 16-tool offline MCP server (<code>kmath-mcp</code>), local live 3D browser studio (<code>kmath flow --serve</code>).",
     "ov.uavDetails": "Details & Limits",
@@ -202,12 +202,14 @@
   };
 
   const LATENCY_BENCHMARKS = [
-    { name: 'kmath_constant("c")', p50: 0.28, p95: 0.33, cls: "py", note: "Python JSON" },
-    { name: "kmath_dimension_check", p50: 3.60, p95: 4.81, cls: "py", note: "Zero-Eval AST" },
-    { name: "kmath_prove_identity", p50: 5.30, p95: 5.68, cls: "rust", note: "Rust Subprocess" },
-    { name: "kmath_interval_eval", p50: 5.45, p95: 5.72, cls: "rust", note: "Rust Subprocess" },
-    { name: "kmath_stress_check", p50: 5.56, p95: 5.84, cls: "rust", note: "Py + Rust" },
-    { name: "kmath_audit (33 kapı)", p50: 45.65, p95: 47.73, cls: "audit", note: "13 Py + 20 Rust" },
+    { name: 'kmath_constant("c")', p50: 0.73, p95: 1.20, cls: "py", note: "Python JSON" },
+    { name: "kmath_interval_eval", p50: 11.32, p95: 15.18, cls: "rust", note: "Rust Subprocess" },
+    { name: "kmath_stress_check", p50: 11.79, p95: 16.30, cls: "rust", note: "Py + Rust" },
+    { name: "kmath_prove_identity", p50: 11.82, p95: 20.84, cls: "rust", note: "Rust Subprocess" },
+    { name: "kmath_physical_bounds_check", p50: 12.16, p95: 19.20, cls: "rust", note: "Rust Subprocess" },
+    { name: "kmath_buckingham_pi", p50: 19.04, p95: 46.04, cls: "rust", note: "Rust Subprocess" },
+    { name: "kmath_dimension_check", p50: 20.11, p95: 30.62, cls: "py", note: "Zero-Eval AST" },
+    { name: "kmath_audit (33 kapı)", p50: 223.22, p95: 337.36, cls: "audit", note: "13 Py + 20 Rust" },
   ];
 
   const SYMBOL_DIMS = { ...DEFAULT_PHYSICS_SYMBOLS };
@@ -641,7 +643,7 @@
 
     const res = evaluateZ7Pair(lhsEl.value, rhsEl.value);
     const timingEl = $("#heroTiming");
-    if (timingEl) timingEl.textContent = `Tarayıcı JS: ${res.ms} ms · Canlı MCP p50: 5.30 ms`;
+    if (timingEl) timingEl.textContent = `Tarayıcı JS: ${res.ms} ms · Canlı MCP p50: 11.3 ms`;
 
     if (res.ok) {
       const note = res.scaleRatio !== null ? `${res.scaleRatio}× SI ölçek` : `${formatDim(res.l.dim)} vs ${formatDim(res.r.dim)}`;

@@ -2,8 +2,9 @@
   "mcpServers": {
     "kmath": {
       "command": "python",
-      "args": ["/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py"],
+      "args": ["/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py", "--profile", "core"],
       "env": {
+        "KMATH_PROFILE": "core",
         "OPENBLAS_NUM_THREADS": "1",
         "PYTHONUNBUFFERED": "1"
       }

@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License (see LICENSE and COMMERCIAL_LICENSE.md).
 """End-to-end security, packaging & functional tests for kmath_mcp.py and zero-eval AST parsing."""
 
+import asyncio
 import json
 import os
 import sys
@@ -152,6 +153,43 @@ class TestPackagingAndBinaryResolution(unittest.TestCase):
             tool_res = json.loads(kmath_mcp.kmath_prove_identity("x + 1", "1 + x"))
             self.assertEqual(tool_res["status"], "error")
             self.assertIn("KMATH_RUST_BIN", tool_res["message"])
+
+
+class TestMcpToolProfiles(unittest.TestCase):
+    """Verify core/physics/aerospace/all tool profiles and context-size reduction."""
+
+    def test_profile_tool_counts_and_superset(self):
+        expected_counts = {"core": 5, "physics": 10, "aerospace": 11, "all": 16}
+        all_tools = set(kmath_mcp.MCP_TOOL_PROFILES["all"])
+        self.assertEqual(all_tools, set(kmath_mcp._TOOL_WRAPPERS.keys()))
+
+        for profile_name, expected_count in expected_counts.items():
+            with self.subTest(profile=profile_name):
+                server = kmath_mcp.build_mcp_server(profile_name)
+                tools = asyncio.run(server.list_tools())
+                self.assertEqual(len(tools), expected_count)
+                tool_names = {t.name for t in tools}
+                self.assertEqual(tool_names, set(kmath_mcp.MCP_TOOL_PROFILES[profile_name]))
+                self.assertTrue(tool_names.issubset(all_tools))
+
+    def test_invalid_profile_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            kmath_mcp.resolve_active_profile("nonexistent_profile")
+
+    def test_core_profile_cuts_schema_size_substantially(self):
+        def _schema_bytes(profile_name: str) -> int:
+            server = kmath_mcp.build_mcp_server(profile_name)
+            tools = asyncio.run(server.list_tools())
+            payload = [t.model_dump(mode="json") for t in tools]
+            return len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+
+        core_bytes = _schema_bytes("core")
+        all_bytes = _schema_bytes("all")
+        self.assertLess(
+            core_bytes,
+            int(all_bytes * 0.45),
+            f"Expected core schema ({core_bytes}B) < 45% of all ({all_bytes}B)",
+        )
 
 
 if __name__ == "__main__":

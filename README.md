@@ -14,17 +14,57 @@
 
 ---
 
-## What It Catches in ~5 ms (Before / After)
+## What It Catches (Before / After — [Live Benchmarks](#performance--memory-benchmarks--performans-ve-bellek-kıyaslamaları))
 
 ![Citadel-Math Live Guardrail Demo](./docs/demo_guardrail.svg)
 
-| Failure Mode | Without Citadel-Math (LLM Alone) | With Citadel-Math (`kmath-mcp`, ~5 ms offline) |
+| Failure Mode | Without Citadel-Math (LLM Alone) | With Citadel-Math (`kmath-mcp`, [~1–20 ms offline](#performance--memory-benchmarks--performans-ve-bellek-kıyaslamaları)) |
 | :--- | :--- | :--- |
 | **1000× SI Scale Bug** (`kN` vs `kg·m/s²`) | *"Dimensions match — both are force!"* (silent 1000× Mars-Climate-Orbiter bug) | Flags `DIMENSIONALLY_HOMOGENEOUS_BUT_UNIT_SCALE_MISMATCH` (`scale_ratio: 1000.0`) |
 | **Dropped Singularity** (`(x²-1)/(x-1) == x+1`) | *"Yes, identically equal."* (panics / divides by zero at `x = 1`) | Rejects unconditional equality; emits required domain guard **`x != 1`** |
 | **Floating-Point Drift** (`P·r/t` tolerances & `1000^(2+5e-13)`) | Returns a single optimistic `f64` midpoint that hides rounding & worst-case margins | Returns IEEE 1788-2015 outward-rounded enclosure (`0/1-ULP` tightest, verified by **25,000+ exact `BigInt` dyadic** + **80-digit `Decimal`** oracles) |
 | **Dimensionless Factor Bug** (`4·f_darcy·L/D` vs `f_darcy·L/D`) | Passes dimensional checks (since `4` is dimensionless) and leaks a 400% error | Blocked by **381/381 golden numerical anchors**, **1,082 `Dual64` Jacobian checks**, and **25 cross-law closures** |
 | **Prompt Injection via Math Input** (`__import__('os')...`) | `sympy.sympify()` executes arbitrary Python via `eval()` | Zero-`eval` AST whitelist blocks **11/11** RCE vectors (`0` `eval()` / `sympify()` calls) |
+
+---
+
+## Real Agent Session (Before / After Claude Code Log)
+
+A typical Claude Code workflow running with `KMATH_PROFILE=core` (5 tools, **69.0% smaller** tool schema than `all`). The prompt asks for a force-unit check, a hoop-stress tolerance check, and a rational simplification:
+
+```text
+User:
+  1) Verify bolt load units: is `kN` directly comparable to `kg * m / s^2`?
+  2) Compute hoop stress σ = (P * r) / t for P=[390, 410] kPa, r=[1.795, 1.805] m, t=[4.9, 5.1] mm.
+  3) Simplify (x^2 - 1) / (x - 1) and confirm it is identically equal to x + 1.
+
+Without kmath-mcp (LLM alone):
+  1) "Yes — kN and kg·m/s² both have dimension M·L·T^-2 (force)."       <- silent 1000x scale bug
+  2) "σ = 0.4e6 * 1.8 / 0.005 = 144.0 MPa."                             <- hides 151.03 MPa upper bound
+  3) "Yes, (x^2 - 1)/(x - 1) = x + 1 for all x."                        <- drops x != 1 hole
+
+With kmath-mcp (verbatim JSON outputs from `python scripts/bench_mcp.py`):
+  -> kmath_dimension_check("kN", "kg * m / s^2")
+     {"homogeneous": true, "si_scale_lhs": 1000.0, "si_scale_rhs": 1.0,
+      "si_scale_ratio_lhs_over_rhs": 1000.0,
+      "verdict": "DIMENSIONALLY_HOMOGENEOUS_BUT_UNIT_SCALE_MISMATCH"}
+
+  -> kmath_interval_eval("(P * r) / t",
+       '{"P":[390000,410000],"r":[1.795,1.805],"t":[0.0049,0.0051]}', "t")
+     {"outward_interval": [137264705.8823529, 151030612.244898],
+      "midpoint_value_and_gradient": [143999999.99999997,
+        {"P": 360.0, "r": 80000000.0, "t": -28799999999.999996}],
+      "symbolic_derivative": "(-((P * r) / t^2))"}
+
+  -> kmath_prove_identity("(x^2 - 1) / (x - 1)", "x + 1")
+     {"proven_identical": false, "lhs_domain_guards": ["(x - 1) != 0"],
+      "rhs_domain_guards": [], "status": "ok"}
+
+Corrected agent answer:
+  1) Same Z^7 dimension (M L T^-2), but 1000x unit-scale mismatch — convert kN -> N (x1000) before adding.
+  2) Nominal σ = 144.0 MPa, worst-case outward-rounded interval [137.26 MPa, 151.03 MPa] (dσ/dt = -28.8 GPa/m).
+  3) Not unconditionally equal — valid only with explicit domain guard `(x - 1) != 0`.
+```
 
 ---
 
@@ -56,7 +96,7 @@ Citadel-Math is positioned as an **offline, deterministic physics, unit, and int
 | **2. Aerospace, Defense, NewSpace & Student Rocket/UAV Teams**<br>*Havacılık, Savunma & Öğrenci Roket/İHA Takımları (TEKNOFEST / USLI)* | Runs Phase-A conceptual screening in milliseconds/seconds before opening heavy FEA/CFD suites: fixed-wing UAV aerodynamics (XFOIL-grade Panel+BL, 3D VLM + tip vortices, QPROP BEMT propulsion, 2D/3D LBM, STL/VTK), alloy/CFRP spar sizing, SP-8007 buckling, RK4 ascent & Pareto trades. | `kmath_flow_sim`, `kmath_materials`, `kmath_stress_check`, `kmath_simulate_trajectory`, `kmath_inverse_design`, `kmath_pareto_front` |
 | **3. Embedded, Robotics & Autonomous Systems Engineers (Rust/C++)**<br>*Gömülü Sistem, Robotik & Otonom Araç Mühendisleri* | Computes mathematically guaranteed worst-case bounds over sensor/manufacturing tolerances (IEEE 1788-2015 outward-rounded intervals) and generates domain-guarded, zero-panic (`#![forbid(unsafe_code)]`) Rust functions. | `kmath_interval_eval`, `kmath_synthesize`, `kmath_solve_for`, `kmath_constant` |
 | **4. Physics / Engineering Researchers & Experimental Labs**<br>*Akademisyenler & Deneysel Araştırma Laboratuvarları* | Derives exact dimensionless similarity groups ($\Pi$-groups like Reynolds, Froude, Taylor-Sedov) from raw variables over exact $\mathbb{Z}^7$ integer nullspace, calibrates scaling constants from lab samples, and extracts exact Pareto knees. | `kmath_buckingham_pi`, `kmath_pareto_front`, `kmath_dimension_check`, `kmath_constant` |
-| **5. Air-Gapped & Regulated Enterprises**<br>*Gizlilik Zorunlu / İnternetsiz (Air-Gapped) Kurumlar* | Defense, aerospace, automotive, and energy organizations that cannot send proprietary formulas or designs to cloud solvers (Wolfram/cloud MATLAB). Runs 100% locally inside `--network=none --read-only` Docker with dual **AGPL-3.0 / Commercial** licensing. | Full 15-tool offline Docker / GHCR container (`kmath_audit` 33 gates) |
+| **5. Air-Gapped & Regulated Enterprises**<br>*Gizlilik Zorunlu / İnternetsiz (Air-Gapped) Kurumlar* | Defense, aerospace, automotive, and energy organizations that cannot send proprietary formulas or designs to cloud solvers (Wolfram/cloud MATLAB). Runs 100% locally inside `--network=none --read-only` Docker with dual **AGPL-3.0 / Commercial** licensing. | Full 16-tool offline Docker / GHCR container (`kmath_audit` 33 gates) |
 
 > **Honest Boundary — Who It Is NOT For / Kimler İçin Değildir?**  
 > Citadel-Math is **not** a replacement for certified 3D FEA/CFD production sign-off tools (`ANSYS`, `Abaqus`, `OpenFOAM`, `GMAT`) or interactive formal theorem provers (`Lean 4`, `Coq`, `Mathematica`). It is the fast, deterministic **pre-screening filter and AI safety guardrail** that sits *in front* of them.
@@ -170,12 +210,12 @@ cargo build --release --manifest-path citadel_math_core/Cargo.toml
 # 2. Install editable Python package & console scripts (`kmath`, `kmath-mcp`)
 pip install -e .
 
-# 3. Verify all 26 audit gates + MCP security tests
+# 3. Verify all 33 audit gates + MCP security tests
 kmath audit
 kmath rust audit
 python -m unittest discover -s tests -v
 ```
-Copy [`mcp_config.example.json`](./mcp_config.example.json) into your MCP client config and set `/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py` (the Rust binary in `citadel_math_core/target/release/` is discovered automatically).
+Copy [`mcp_config.example.json`](./mcp_config.example.json) into your MCP client config and set `/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py` (the Rust binary in `citadel_math_core/target/release/` is discovered automatically). Set `"KMATH_PROFILE": "core"` (or pass `--profile core`) to expose only the 5 core guardrail tools and cut schema context overhead by **69.0%**.
 
 ---
 
@@ -201,7 +241,7 @@ flowchart LR
 | **4** | `kmath_interval_eval("(P * r) / t", '{"P":[390000,410000],"r":[1.795,1.805],"t":[0.0049,0.0051]}', "t")` | **Guaranteed Tolerance Bounds:** IEEE 1788-2015 outward-rounded hoop stress **`[137.26 MPa, 151.03 MPa]`** (midpoint `144.00 MPa`, width `13.77 MPa`), exact symbolic derivative `-(P * r) / t^2`, sensitivity **`∂σ/∂t = -2.88 × 10¹⁰ Pa/m`** (`-2.88 MPa` per `+0.1 mm` wall thickness). |
 | **5** | `kmath_physical_bounds_check(mass_kg=45000, velocity_ms=2400, exhaust_velocity_ms=3400, mass_flow_kg_s=280, thrust_n=952000, temp_hot_k=3200, temp_cold_k=300, efficiency=0.68)` | **Thermodynamic & Causality Seal:** `carnot_max_efficiency = 0.90625` (`0.68 < 0.90625`), `lorentz_gamma = 1.000000000032` (`v ≪ c`), momentum `F = ṁ·v_e = 952 kN` exact → **`physically_realizable: true`**. |
 
-### Additional Standalone Checks / Tekil Canlı Örnekler (All 15 Tools Covered)
+### Additional Standalone Checks / Tekil Canlı Örnekler (All 16 Tools Covered)
 - **Domain-Guard Preservation (`kmath_prove_identity`):** `kmath_prove_identity("(x^2 - 1) / (x - 1)", "x + 1")` returns `"proven_identical": false` with `"lhs_domain_guards": ["(x - 1) != 0"]`, rejecting singular cancellation at `x = 1`.
 - **Exact Dimensionless Groups (`kmath_buckingham_pi`):** `kmath_buckingham_pi("r,E,rho,t", "r")` derives Taylor-Sedov blast scaling $r \propto (E t^2 / \rho)^{1/5}$ over exact `i128` rational $\mathbb{Z}^7$ nullspace.
 - **NIST CODATA & IAU Constants (`kmath_constant`):** `kmath_constant("c")` returns exact `299792458.0 m s^-1`; `kmath_constant("mu_earth")` returns IAU `GM` (`3.986004418e14 m^3 s^-2`).
@@ -216,20 +256,21 @@ flowchart LR
 
 ## Performance & Memory Benchmarks / Performans ve Bellek Kıyaslamaları
 
-Measured live on **Windows 11 x86_64** (Python 3.14, `OPENBLAS_NUM_THREADS=1`, release `citadel_math_core.exe` = **`1.45 MB`**):
+Reproduce locally with `python scripts/bench_mcp.py`. Measured live on **Windows 11 (AMD64)**, **Python 3.14.5**, `OPENBLAS_NUM_THREADS=1`, release `citadel_math_core.exe` (**`2.17 MB`**), warm calls after 2 warmup runs:
 
-| Operation / MCP Tool | Execution Path | `p50` Latency | `p95` Latency | Notes |
-| :--- | :--- | :---: | :---: | :--- |
-| Server cold start (`import kmath_mcp`) | Python (SymPy + NetworkX + MCP) | `876.3 ms` | — | One-time startup; `109.95 MB` working set (`97.18 MB` private) |
-| `kmath_constant("c")` | In-process Python JSON | `0.28 ms` | `0.33 ms` | CODATA 2022 lookup |
-| `kmath_dimension_check("kN", "kg * m / s^2")` | In-process Zero-Eval AST | `3.60 ms` | `4.81 ms` | Symbolic AST + $\mathbb{Z}^7$ scale check |
-| `kmath_prove_identity` | Python → Rust subprocess (`shell=False`) | `5.30 ms` | `5.68 ms` | Includes full OS process spawn + JSON IPC |
-| `kmath_interval_eval` | Python → Rust subprocess (`shell=False`) | `5.45 ms` | `5.72 ms` | IEEE 1788-2015 `Interval64` + `Dual64` |
-| `kmath_stress_check` | Python + Rust subprocess | `5.56 ms` | `5.84 ms` | Von Mises + NASA SP-8007 + PICA-X TPS |
-| `kmath_audit` (26 gates total) | 10 Python + 16 Rust gates | `45.65 ms` | `47.73 ms` | Native Rust 16-gate audit alone: `~13–17 ms` |
+| Operation / MCP Tool | Execution Path | `N` | `p50` | `p95` | `p99` | Notes |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `kmath_constant("c")` | In-process Python JSON | 30 | `0.73 ms` | `1.20 ms` | `3.07 ms` | CODATA 2022 lookup |
+| `kmath_interval_eval` | Python → Rust subprocess (`shell=False`) | 30 | `11.32 ms` | `15.18 ms` | `15.23 ms` | IEEE 1788-2015 `Interval64` + `Dual64` |
+| `kmath_stress_check` | Python + Rust subprocess | 30 | `11.79 ms` | `16.30 ms` | `29.74 ms` | Von Mises + NASA SP-8007 + PICA-X TPS |
+| `kmath_prove_identity` | Python → Rust subprocess (`shell=False`) | 30 | `11.82 ms` | `20.84 ms` | `29.75 ms` | `GuardedPoly` + domain-guard check |
+| `kmath_physical_bounds_check` | Python → Rust subprocess (`shell=False`) | 30 | `12.16 ms` | `19.20 ms` | `27.49 ms` | Carnot, `v < c`, momentum conservation |
+| `kmath_buckingham_pi` | Python → Rust subprocess (`shell=False`) | 30 | `19.04 ms` | `46.04 ms` | `64.42 ms` | Exact rational $\mathbb{Z}^7$ nullspace |
+| `kmath_dimension_check("kN", "kg * m / s^2")` | In-process Zero-Eval AST | 30 | `20.11 ms` | `30.62 ms` | `33.73 ms` | Symbolic AST + $\mathbb{Z}^7$ scale check |
+| `kmath_audit` (33 gates total) | 13 Python + 20 Rust gates | 5 | `223.22 ms` | `337.36 ms` | `337.36 ms` | Full epistemic + SSOT self-audit |
 
-- **Steady-State Memory Footprint:** After running all tools and a full 26-gate audit, the MCP server stabilizes at **`113.16 MB` working set** (`113.21 MB` peak, `100.88 MB` private — only **`+3.2 MB`** delta above initial import).
-- **Why Ephemeral Subprocess Isolation?** Each Rust tool call adds `~5.3–5.6 ms` of OS spawn/pipe overhead on Windows (`~1–2 ms` on Linux) in exchange for `shell=False` command-injection immunity, zero persistent FFI memory leaks, and clean timeout isolation (`20 s` hard cap).
+- **Why Ephemeral Subprocess Isolation?** Each Rust tool call spawns `citadel_math_core` with `shell=False` and JSON IPC, adding Windows process-spawn overhead (`~11–12 ms` total p50 vs. lower fork/exec cost on Linux) in exchange for command-injection immunity, zero persistent FFI memory leaks, and clean timeout isolation (`20 s` hard cap).
+- **Previous cold-start note:** One-time `import kmath_mcp` takes `< 1 s` (SymPy + NetworkX + MCP); steady-state memory stabilizes near `~113 MB` working set with `OPENBLAS_NUM_THREADS=1`.
 
 ---
 
@@ -321,6 +362,35 @@ Measured live on **Windows 11 x86_64** (Python 3.14, `OPENBLAS_NUM_THREADS=1`, r
 | `kmath_pareto_front` | Computes exact Pareto Skyline (`Rank 0`), NSGA-II crowding distances, and Utopia knee points. |
 | `kmath_flow_sim` | Runs the Pure-Rust multi-fidelity UAV suite (XFOIL Panel+BL, 3D VLM + tip vortices, QPROP BEMT, 2D/3D D3Q19 LBM) and exports 3D HTML, `.stl`, and `.vtk`/`_3d.vtk`. |
 
+### MCP Tool Profiles (Lower LLM Context Overhead)
+
+Exposing all 16 tools on every LLM turn adds unnecessary schema tokens when you only need core verification. Select a smaller profile via `KMATH_PROFILE=<name>` or `--profile <name>` (inspect with `python kmath_mcp.py --list-profiles`):
+
+| Profile | Tools | Schema Bytes | Est. Tokens (`chars/4`) | Reduction vs `all` | Best For |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`core`** | 5 | `7,685 B` | `~1,892` | **`-69.0%`** | General coding agents (`dimension_check`, `prove_identity`, `interval_eval`, `constant`, `physical_bounds_check`) |
+| **`physics`** | 10 | `14,314 B` | `~3,519` | **`-42.2%`** | `core` + symbolic solving, synthesis, regimes, Buckingham-Pi, Pareto |
+| **`aerospace`** | 11 | `18,778 B` | `~4,613` | **`-24.2%`** | `core` + materials, SP-8007 stress/TPS, RK4 trajectory, inverse design, Pareto, UAV flow |
+| **`all`** *(default)* | 16 | `24,779 B` | `~6,084` | `0.0%` | Full suite including `kmath_audit` (backward compatible) |
+
+Measured directly from serialized `FastMCP.list_tools()` JSON via `python scripts/bench_mcp.py`. Example minimal config for Claude Code / Cursor:
+
+```json
+{
+  "mcpServers": {
+    "kmath": {
+      "command": "python",
+      "args": ["/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py", "--profile", "core"],
+      "env": {
+        "KMATH_PROFILE": "core",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}
+```
+
 ---
 
 ## Troubleshooting / Sorun Giderme
@@ -384,7 +454,7 @@ kmath stats                   # Show ontology & canonical law metrics
 | **WGS84 ISS LEO RAAN Drift** ($400\text{ km}, 51.64^\circ$) | `~ -4.998°/day` (NASA/NORAD) | `J2OrbitalModel::raan_precession_rate_rad_s` | `-4.9979°/day` (PASS) |
 | **Lambert Orbital Transfer** (90° LEO) | Vis-viva energy & $\mathbf{h}$ conservation | `LambertSolver::solve` | Relative energy drift `< 1e-9` (PASS) |
 | **IEEE 1788-2015 `Interval64`** (`1/3 * 3`) | Exact inclusion `1.0 ∈ [lo, hi]` | `Interval64::div` / `mul` | `0/1-ULP` outward rounding, `0 ∈ denom` rejected (PASS) |
-| **Native Rust Audit Latency** (16 gates) | Sub-20 ms local execution | `citadel_math_core audit` | `~13–17 ms` release build |
+| **Native Rust Audit** (20 gates) | Automated self-verification | `citadel_math_core audit` | PASS (full 33-gate Python+Rust `kmath_audit` p50 `223.22 ms`) |
 
 ---
 
@@ -406,10 +476,16 @@ Please read **[CONTRIBUTING.md](./CONTRIBUTING.md)** for the full engineering ve
 
 ## License / Çift Lisans (Dual License)
 
-Citadel-Math is **dual-licensed**:
+Citadel-Math is **dual-licensed** ([`LICENSE`](./LICENSE) and [`COMMERCIAL_LICENSE.md`](./COMMERCIAL_LICENSE.md) contain the binding legal terms):
 
-1. **Open Source — GNU Affero General Public License v3.0 (`AGPL-3.0-only`):** Free to use, study, modify, contribute Pull Requests, and redistribute under the terms of [`LICENSE`](./LICENSE). Network/SaaS deployments exposing modified or unmodified Citadel-Math services must disclose corresponding source code under AGPL-3.0 Section 13.
-2. **Commercial License:** Organizations wishing to embed Citadel-Math in proprietary closed-source software or commercial SaaS without AGPL-3.0 copyleft obligations may obtain a commercial license — see **[COMMERCIAL_LICENSE.md](./COMMERCIAL_LICENSE.md)**.
+| Use Case / Kullanım Senaryosu | `AGPL-3.0-only` (Free / Ücretsiz) | Commercial License |
+| :--- | :---: | :---: |
+| **Personal, academic, or open-source projects** | Allowed | Optional |
+| **Local developer workstation (`stdio` MCP)** | Allowed | Optional |
+| **Distributing modified binary/source inside closed-source software** | Not allowed (copyleft) | Allowed |
+| **Hosted commercial SaaS / multi-tenant API (AGPL §13)** | Must disclose full source | Allowed without source disclosure |
+| **Source disclosure obligation for modifications** | Required | None |
+| **Custom equation packs, dedicated gates & SLA** | Community PR / issue | Included by agreement |
 
 *Citadel-Math çift lisanslıdır: Açık kaynak kullanım ve topluluk katkıları için [GNU AGPL-3.0-only](./LICENSE); kapalı kaynak ticari ürün veya SaaS entegrasyonları için [Ticari Lisans](./COMMERCIAL_LICENSE.md) geçerlidir.*  
 Copyright © 2026 Mekserina Karaosmanoğlu.

@@ -117,7 +117,7 @@
           <div class="console-panel" aria-label="Canlı Z^7 Boyut Denemesi">
             <div class="console-head">
               <span class="console-dots" data-i18n="hero.quickTitle">Hızlı Z⁷ Boyut Denemesi</span>
-              <span id="heroTiming">JS: 0.1 ms · Rust MCP p50: 5.30 ms</span>
+              <span id="heroTiming">JS: 0.1 ms · Rust MCP p50: 11.3 ms</span>
             </div>
             <div class="console-body">
               <div class="preset-strip" id="heroPresets">
@@ -247,6 +247,28 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
       </div>
 
       <!-- ARCHITECTURE + SCOPE & LICENSE -->
+      <h2>Çift Lisans Karşılaştırması (AGPL-3.0 vs. Ticari)</h2>
+      <p>Bağlayıcı hukuki metinler <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a> ve <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/COMMERCIAL_LICENSE.md" target="_blank" rel="noopener">COMMERCIAL_LICENSE.md</a> dosyalarındadır:</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kullanım Senaryosu</th>
+              <th>AGPL-3.0-only (Ücretsiz)</th>
+              <th>Ticari Lisans</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Kişisel, akademik veya açık kaynak projeler</td><td>İzinli</td><td>İsteğe bağlı</td></tr>
+            <tr><td>Yerel geliştirici makinesi (<code>stdio</code> MCP)</td><td>İzinli</td><td>İsteğe bağlı</td></tr>
+            <tr><td>Değiştirilmiş ikili/kaynağı kapalı üründe dağıtım</td><td>İzinli değil (copyleft)</td><td>İzinli</td></tr>
+            <tr><td>Barındırılan ticari SaaS / çok-kiracılı API (AGPL §13)</td><td>Tam kaynak açma zorunlu</td><td>Kaynak açmadan izinli</td></tr>
+            <tr><td>Değişiklikler için kaynak kodu paylaşım yükümlülüğü</td><td>Var</td><td>Yok</td></tr>
+            <tr><td>Özel denklem paketleri, denetim kapıları &amp; SLA</td><td>Topluluk PR / issue</td><td>Sözleşme kapsamında</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="two-col">
         <div class="panel-card">
           <h3>Mimari &amp; İzolasyon Hattı</h3>
@@ -513,6 +535,50 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
         </table>
       </div>
 
+      <h2>MCP Araç Profilleri (Bağlam Maliyeti Azaltma)</h2>
+      <p>Her turda tüm 16 aracın şemasını göndermek yerine <code>KMATH_PROFILE</code> veya <code>--profile</code> ile dar bir profil seçebilirsiniz (<code>python kmath_mcp.py --list-profiles</code>). Ölçümler <code>FastMCP.list_tools()</code> serileştirilmiş JSON çıktısından <code>scripts/bench_mcp.py</code> ile alınmıştır:</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Profil</th>
+              <th>Araç</th>
+              <th>Şema Boyutu</th>
+              <th>Tahmini Token</th>
+              <th>Azalma (<code>all</code>)</th>
+              <th>Kapsam</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono"><strong>core</strong></td><td class="mono">5</td><td class="mono">7,685 B</td><td class="mono">~1,892</td><td class="mono"><span class="tag ok">-69.0%</span></td><td><code>dimension_check</code>, <code>prove_identity</code>, <code>interval_eval</code>, <code>constant</code>, <code>physical_bounds_check</code></td></tr>
+            <tr><td class="mono">physics</td><td class="mono">10</td><td class="mono">14,314 B</td><td class="mono">~3,519</td><td class="mono">-42.2%</td><td><code>core</code> + sembolik çözüm, sentez, rejim, Buckingham-Pi, Pareto</td></tr>
+            <tr><td class="mono">aerospace</td><td class="mono">11</td><td class="mono">18,778 B</td><td class="mono">~4,613</td><td class="mono">-24.2%</td><td><code>core</code> + malzeme, SP-8007 gerilme/TPS, RK4, ters tasarım, Pareto, İHA akış</td></tr>
+            <tr><td class="mono">all</td><td class="mono">16</td><td class="mono">24,779 B</td><td class="mono">~6,084</td><td class="mono">0.0%</td><td>Tüm araçlar ve <code>kmath_audit</code> (varsayılan, geriye dönük uyumlu)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Örnek Ajan Oturumu (Önce / Sonra)</h2>
+      <p><code>KMATH_PROFILE=core</code> ile çalıştırılan tipik bir doğrulama oturumundan gerçek JSON çıktıları (<code>scripts/bench_mcp.py</code>):</p>
+      <pre class="code-block">Soru: kN ile kg*m/s^2 doğrudan toplanabilir mi? (P*r)/t aralık gerilmesi ve (x^2-1)/(x-1) == x+1 kontrolü.
+
+MCP olmadan (yalnız LLM):
+  1) "Evet, ikisi de kuvvet boyutundadır."                &lt;- sessiz 1000x ölçek hatası
+  2) "Nominal gerilme = 144.0 MPa."                       &lt;- 151.03 MPa üst sınırını gizler
+  3) "Evet, (x^2-1)/(x-1) = x+1 her x için geçerlidir."   &lt;- x != 1 deliğini yutar
+
+kmath-mcp ile (ham JSON çıktıları):
+  kmath_dimension_check("kN", "kg * m / s^2")
+  -&gt; {"homogeneous": true, "si_scale_ratio_lhs_over_rhs": 1000.0,
+      "verdict": "DIMENSIONALLY_HOMOGENEOUS_BUT_UNIT_SCALE_MISMATCH"}
+
+  kmath_interval_eval("(P * r) / t", '{"P":[390000,410000],"r":[1.795,1.805],"t":[0.0049,0.0051]}', "t")
+  -&gt; {"outward_interval": [137264705.8823529, 151030612.244898],
+      "midpoint_value_and_gradient": [143999999.99999997, {"P": 360.0, "r": 80000000.0, "t": -28799999999.999996}]}
+
+  kmath_prove_identity("(x^2 - 1) / (x - 1)", "x + 1")
+  -&gt; {"proven_identical": false, "lhs_domain_guards": ["(x - 1) != 0"], "rhs_domain_guards": []}</pre>
+
       <h2 id="mcp-config">İstemci Yapılandırması (Claude Desktop / Cursor / Windsurf)</h2>
       <div class="tab-bar" role="tablist" data-tab-group="mcpcfg">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="mcp-docker">Docker / GHCR</button>
@@ -575,8 +641,9 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
   "mcpServers": {
     "kmath": {
       "command": "python",
-      "args": ["/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py"],
+      "args": ["/ABSOLUTE/PATH/TO/citadel-math/kmath_mcp.py", "--profile", "core"],
       "env": {
+        "KMATH_PROFILE": "core",
         "OPENBLAS_NUM_THREADS": "1",
         "PYTHONUNBUFFERED": "1"
       }
@@ -594,7 +661,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
         <div class="chart-head">
           <div>
             <strong style="font-size:0.92rem;">Ölçülmüş Gecikme Profili (Python → Rust Alt Süreç Maliyeti Dahil)</strong>
-            <div class="mono" style="font-size:0.72rem;color:var(--text-dim);">Windows 11 x86_64 · Python 3.14 · OPENBLAS=1 · Soğuk import: 876.3 ms (109.95 MB) → Kararlı RSS: 113.16 MB (+3.2 MB)</div>
+            <div class="mono" style="font-size:0.72rem;color:var(--text-dim);">Windows 11 AMD64 · Python 3.14.5 · OPENBLAS=1 · citadel_math_core.exe 2.17 MB · python scripts/bench_mcp.py (N=30)</div>
           </div>
         </div>
         <div id="latencyChart" class="lat-list"></div>
@@ -619,8 +686,30 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
             <tr><td>Lambert Transferi (Curtis Örnek 5.2 &amp; 90° LEO)</td><td class="mono">v₁=[-5.9925, 1.9254, 3.2456] km/s · ε &amp; h</td><td class="mono">astrodynamics.rs (4 test)</td><td><span class="tag ok">&lt; 2 m/s · korunum &lt; 1e-10</span></td></tr>
             <tr><td>IEEE 1788-2015 Interval64 Bağımsız Kahinleri</td><td class="mono">25.000+ tam ikili BigInt + 80-basamak Decimal</td><td class="mono">interval.rs (11) &amp; test_interval_oracle.py</td><td><span class="tag ok">0/1-ULP · float_roundtrip PASS</span></td></tr>
             <tr><td>Modüler Rust Birim &amp; Entegrasyon Testleri (21/23 Modül)</td><td class="mono">proof_kernel:24 · interval:11 · flow/cfd3d/panel_bl/vlm3d/prop:11 · diğer modüller:48 + 5 entegrasyon</td><td class="mono">cargo test</td><td><span class="tag ok">99/99 Rust Testi PASS</span></td></tr>
-            <tr><td>MCP 16 Araç, Güvenlik &amp; 80-Basamak Oracle</td><td class="mono">16 MCP + 11 RCE + ikili/wheel + canlı Rust oracle + slop_audit</td><td class="mono">unittest discover -s tests</td><td><span class="tag ok">41/41 Python Testi · 0 eval()</span></td></tr>
+            <tr><td>MCP 16 Araç, Güvenlik &amp; 80-Basamak Oracle</td><td class="mono">16 MCP + profiller + 11 RCE + ikili/wheel + canlı Rust oracle + slop_audit</td><td class="mono">unittest discover -s tests</td><td><span class="tag ok">44/44 Python Testi · 0 eval()</span></td></tr>
             <tr><td>Anti-AI-Slop v2.1 Otomatik Site Kapısı (<a href="../slop-audit/" data-site-href="../slop-audit/">Canlı Araç</a>)</td><td class="mono">32 kural · 1.111 canlı site kalibreli · CI ≤ 15/100</td><td class="mono">scripts/slop_audit.py</td><td><span class="tag ok">0/100 CLEAN · 10/10 Sayfa</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Çift Lisans Karşılaştırması (AGPL-3.0 vs. Ticari)</h2>
+      <p>Bağlayıcı hukuki metinler <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a> ve <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/COMMERCIAL_LICENSE.md" target="_blank" rel="noopener">COMMERCIAL_LICENSE.md</a> dosyalarındadır:</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kullanım Senaryosu</th>
+              <th>AGPL-3.0-only (Ücretsiz)</th>
+              <th>Ticari Lisans</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Kişisel, akademik veya açık kaynak projeler</td><td>İzinli</td><td>İsteğe bağlı</td></tr>
+            <tr><td>Yerel geliştirici makinesi (<code>stdio</code> MCP)</td><td>İzinli</td><td>İsteğe bağlı</td></tr>
+            <tr><td>Değiştirilmiş ikili/kaynağı kapalı üründe dağıtım</td><td>İzinli değil (copyleft)</td><td>İzinli</td></tr>
+            <tr><td>Barındırılan ticari SaaS / çok-kiracılı API (AGPL §13)</td><td>Tam kaynak açma zorunlu</td><td>Kaynak açmadan izinli</td></tr>
+            <tr><td>Değişiklikler için kaynak kodu paylaşım yükümlülüğü</td><td>Var</td><td>Yok</td></tr>
+            <tr><td>Özel denklem paketleri, denetim kapıları &amp; SLA</td><td>Topluluk PR / issue</td><td>Sözleşme kapsamında</td></tr>
           </tbody>
         </table>
       </div>
@@ -689,7 +778,7 @@ pip install -e . &amp;&amp; kmath audit &amp;&amp; kmath rust audit &amp;&amp; p
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
-  <script src="../data/ssot_bundle.js?v=8eb2c07f01"></script>
-  <script src="../app.js?v=cf2b67432b"></script>
+  <script src="../data/ssot_bundle.js?v=a2f41cf9c0"></script>
+  <script src="../app.js?v=0dfa6f8eed"></script>
 </body>
 </html>

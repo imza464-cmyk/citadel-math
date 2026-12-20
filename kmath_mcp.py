@@ -12,6 +12,7 @@ Anayasal Kurallar (AGENTS.md):
   - Sıfır Sessiz Hata Yutma: Hiçbir istisna 'except Exception: pass' ile gizlenmez.
 """
 
+import argparse
 import functools
 import inspect
 import json
@@ -123,21 +124,91 @@ _DEFAULT_RUST_BIN = os.path.join(
 )
 RUST_BIN = resolve_rust_bin()[0] or _DEFAULT_RUST_BIN
 
-mcp = FastMCP(
-    "kmath",
-    instructions=(
-        "Citadel-Math Deterministik Matematik ve Fizik Doğrulama MCP Sunucusu. "
-        "Olasılıksal tahmin yerine Z^7 sembolik AST boyut analizi, Z[x1..xn] kanonik polinom "
-        "ve yan-koşul (GuardedPoly) ispat çekirdeği, IEEE-754 dışa yuvarlamalı Interval64 + Dual64 "
-        "otomatik türev, 355 NIST CODATA sabiti, AND-OR hipergraf formül sentezi, RK4/RK45 yörünge "
-        "simülasyonu, NASA SP-8007 burkulma + PICA-X TPS dayanım analizi ve 6.912 adaylı Pareto "
-        "tersine mühendislik tasarım motorunu deterministik olarak sunar. "
-        "SORUMLULUK REDDİ (DISCLAIMER): Bu MCP sunucusunun kullanımı tamamen ilgili kişi, grup veya "
-        "kurumların kendi tercih ve sorumluluğundadır; 'OLDUĞU GİBİ' (AS IS) sunulur, sertifikalı "
-        "mühendislik onayı yerine geçmez ve çıktılarının kullanımından doğabilecek hiçbir yasal veya "
-        "mali sorumluluk geliştiriciye yüklenemez (bkz. DISCLAIMER.md ve LICENSE §§ 15-16)."
-    ),
+MCP_INSTRUCTIONS = (
+    "Citadel-Math Deterministik Matematik ve Fizik Doğrulama MCP Sunucusu. "
+    "Olasılıksal tahmin yerine Z^7 sembolik AST boyut analizi, Z[x1..xn] kanonik polinom "
+    "ve yan-koşul (GuardedPoly) ispat çekirdeği, IEEE-754 dışa yuvarlamalı Interval64 + Dual64 "
+    "otomatik türev, 355 NIST CODATA sabiti, AND-OR hipergraf formül sentezi, RK4/RK45 yörünge "
+    "simülasyonu, NASA SP-8007 burkulma + PICA-X TPS dayanım analizi ve 6.912 adaylı Pareto "
+    "tersine mühendislik tasarım motorunu deterministik olarak sunar. "
+    "SORUMLULUK REDDİ (DISCLAIMER): Bu MCP sunucusunun kullanımı tamamen ilgili kişi, grup veya "
+    "kurumların kendi tercih ve sorumluluğundadır; 'OLDUĞU GİBİ' (AS IS) sunulur, sertifikalı "
+    "mühendislik onayı yerine geçmez ve çıktılarının kullanımından doğabilecek hiçbir yasal veya "
+    "mali sorumluluk geliştiriciye yüklenemez (bkz. DISCLAIMER.md ve LICENSE §§ 15-16)."
 )
+
+_CORE_TOOLS: Tuple[str, ...] = (
+    "kmath_dimension_check",
+    "kmath_prove_identity",
+    "kmath_interval_eval",
+    "kmath_constant",
+    "kmath_physical_bounds_check",
+)
+
+MCP_TOOL_PROFILES: Dict[str, Tuple[str, ...]] = {
+    "core": _CORE_TOOLS,
+    "physics": _CORE_TOOLS
+    + (
+        "kmath_solve_for",
+        "kmath_synthesize",
+        "kmath_regime_check",
+        "kmath_buckingham_pi",
+        "kmath_pareto_front",
+    ),
+    "aerospace": _CORE_TOOLS
+    + (
+        "kmath_materials",
+        "kmath_stress_check",
+        "kmath_simulate_trajectory",
+        "kmath_inverse_design",
+        "kmath_pareto_front",
+        "kmath_flow_sim",
+    ),
+    "all": (
+        "kmath_audit",
+        "kmath_dimension_check",
+        "kmath_constant",
+        "kmath_materials",
+        "kmath_stress_check",
+        "kmath_simulate_trajectory",
+        "kmath_solve_for",
+        "kmath_prove_identity",
+        "kmath_interval_eval",
+        "kmath_synthesize",
+        "kmath_inverse_design",
+        "kmath_physical_bounds_check",
+        "kmath_regime_check",
+        "kmath_buckingham_pi",
+        "kmath_pareto_front",
+        "kmath_flow_sim",
+    ),
+}
+
+_TOOL_WRAPPERS: Dict[str, Tuple[Any, Optional[str]]] = {}
+
+
+def resolve_active_profile(profile: Optional[str] = None) -> str:
+    """Resolve and validate the active MCP tool profile (arg > KMATH_PROFILE > 'all')."""
+    raw = os.environ.get("KMATH_PROFILE", "all") if profile is None else profile
+    normalized = raw.strip().lower() or "all"
+    if normalized not in MCP_TOOL_PROFILES:
+        valid = ", ".join(MCP_TOOL_PROFILES.keys())
+        raise ValueError(
+            f"Unknown KMATH_PROFILE={raw!r}. Valid profiles: {valid}."
+        )
+    return normalized
+
+
+def build_mcp_server(profile: Optional[str] = None) -> FastMCP:
+    """Construct a FastMCP server exposing only the tools in the requested profile."""
+    resolved = resolve_active_profile(profile)
+    server = FastMCP("kmath", instructions=MCP_INSTRUCTIONS)
+    for tool_name in MCP_TOOL_PROFILES[resolved]:
+        if tool_name not in _TOOL_WRAPPERS:
+            raise KeyError(f"Profile {resolved!r} references unregistered tool {tool_name!r}.")
+        wrapper, doc = _TOOL_WRAPPERS[tool_name]
+        server.tool(name=tool_name, description=doc)(wrapper)
+    return server
 
 
 def _async_mcp_tool(fn):
@@ -151,7 +222,7 @@ def _async_mcp_tool(fn):
         return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs))
 
     _wrapper.__signature__ = sig  # type: ignore[attr-defined]
-    mcp.tool(name=fn.__name__, description=fn.__doc__)(_wrapper)
+    _TOOL_WRAPPERS[fn.__name__] = (_wrapper, fn.__doc__)
     return fn
 
 
@@ -1306,9 +1377,38 @@ def kmath_flow_sim(
     return json.dumps(summary, ensure_ascii=False)
 
 
-def main() -> None:
+ACTIVE_PROFILE = resolve_active_profile()
+mcp = build_mcp_server(ACTIVE_PROFILE)
+
+
+def main(argv: Optional[List[str]] = None) -> None:
     """Console script entry point for `kmath-mcp` and `uvx kmath-mcp`."""
-    mcp.run()
+    parser = argparse.ArgumentParser(
+        prog="kmath-mcp",
+        description="Citadel-Math deterministic MCP server.",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=tuple(MCP_TOOL_PROFILES.keys()),
+        default=None,
+        help="Tool profile to expose (overrides KMATH_PROFILE env var; default: all).",
+    )
+    parser.add_argument(
+        "--list-profiles",
+        action="store_true",
+        help="Print available tool profiles as JSON and exit.",
+    )
+    args = parser.parse_args(argv)
+    if args.list_profiles:
+        payload = {
+            name: {"count": len(tools), "tools": list(tools)}
+            for name, tools in MCP_TOOL_PROFILES.items()
+        }
+        print(json.dumps(payload, indent=2))
+        return
+    resolved = resolve_active_profile(args.profile)
+    server = mcp if resolved == ACTIVE_PROFILE else build_mcp_server(resolved)
+    server.run()
 
 
 if __name__ == "__main__":

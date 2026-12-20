@@ -51,18 +51,20 @@ cargo publish --manifest-path citadel_math_core/Cargo.toml
 
 ## 3. Show HN / `r/rust` / `r/mcp` Paylaşım Taslağı (İngilizce — Gerçek Mühendislik Hikâyesi)
 
-**Başlık (Show HN / r/rust):**
-> Show HN: I built a zero-unsafe Rust MCP server to catch LLM unit/interval bugs — then an 80-digit oracle caught a 1-ULP `serde_json` bug in my own server
+**Başlık (Show HN — <=80 karakter / r/rust):**
+> Show HN: Citadel-Math – Rust MCP server for SI units and IEEE 1788 intervals
+
+*(Alternatif: `Show HN: Offline Rust MCP guardrail for LLM unit, algebra, and interval bugs`)*
 
 **Gövde:**
 ```text
 LLMs are surprisingly bad at silent math/engineering edge cases: mixing kN and N (same Z^7 dimension, 1000x off), simplifying (x^2 - 1)/(x - 1) to x + 1 while dropping the x != 1 hole, or leaking IEEE-754 rounding drift into tolerances.
 
-I built Citadel-Math (kmath-mcp), an offline pure-Rust (#![forbid(unsafe_code)]) + Python zero-eval MCP server that acts as a ~5 ms deterministic guardrail for AI agents:
+I built Citadel-Math (kmath-mcp), an offline pure-Rust (#![forbid(unsafe_code)]) + Python zero-eval MCP server (16 tools, or `KMATH_PROFILE=core` with 5 tools to cut schema tokens by 69%) that acts as a deterministic guardrail for AI agents:
 - Z^7 SI dimensional homogeneity & unit-scale mismatch checker
 - Checked-i64 guarded rational/polynomial identity checker (surfaces denominator guards like x != 1)
 - IEEE 1788-2015 outward-rounded Interval64 (Knuth TwoSum, TwoProdFMA, Sterbenz-Boldo-Melquiond FMA division) + Dual64 AD
-- Exact rational Buckingham-Pi nullspace solver, NSGA-II/Skyline Pareto, and 367 golden-anchored physics laws / 80 materials
+- Exact rational Buckingham-Pi nullspace solver, NSGA-II/Skyline Pareto, and 381 golden-anchored physics laws / 88 materials
 
 The best part happened after an honest code review pushed me to write independent high-precision oracles (25,000+ exact BigInt dyadic vectors in Rust + an 80-digit Python Decimal oracle against the live binary). Those tests immediately caught 5 real numerical bugs in my own engine:
 1. `serde_json` without `features = ["float_roundtrip"]` shifted `13.769785044591707` by +1 ULP on input, which `exp(x)` amplified into a 15-ULP interval containment violation.
