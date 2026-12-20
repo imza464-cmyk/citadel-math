@@ -8,6 +8,7 @@
 [![Rust](https://img.shields.io/badge/Rust-forbid%28unsafe__code%29-orange.svg)](./citadel_math_core/src/lib.rs)
 [![MCP Server](https://img.shields.io/badge/MCP-16_Deterministic_Tools-10b981.svg)](./kmath_mcp.py)
 [![M8ven Score](https://m8ven.ai/badge/mcp/imza464-cmyk-citadel-math-z9zqty?v=d4e0a271a356e8b6df046d192dc14470)](https://m8ven.ai/mcp/imza464-cmyk-citadel-math-z9zqty?s=readme)
+[![Glama MCP Server](https://glama.ai/mcp/servers/imza464-cmyk/citadel-math/badges/score.svg)](https://glama.ai/mcp/servers/imza464-cmyk/citadel-math)
 
 **$\mathbb{Z}^7$ Dimensional Analysis Shield, Checked-`i64` Algebraic Equivalence Checker, and Interval/Physics Verification Engine (Pure-Rust Core + Python/SymPy MCP Server).**  
 *$\mathbb{Z}^7$ Boyut Analizi Kalkanı, Taşma Korumalı `i64` Cebirsel Eşdeğerlik Denetleyicisi ve Aralık/Fizik Doğrulama Motoru (Saf-Rust Çekirdek + Python/SymPy MCP Sunucusu).*
@@ -342,6 +343,8 @@ Reproduce locally with `python scripts/bench_mcp.py`. Measured live on **Windows
 ---
 
 ## 16 Deterministic MCP Tools (`kmath_mcp.py`)
+
+Browse the server's tools and quality score on the [Glama MCP server listing](https://glama.ai/mcp/servers/imza464-cmyk/citadel-math), or test it online with [MCP Inspector](https://glama.ai/mcp/inspector).
 
 | Tool | Function |
 | :--- | :--- |
