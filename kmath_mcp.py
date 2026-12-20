@@ -32,6 +32,10 @@ try:
     from mcp.server.fastmcp import FastMCP
 except ImportError:
     from mcp.server.mcpserver import MCPServer as FastMCP
+try:
+    from mcp.types import ToolAnnotations
+except ImportError:
+    ToolAnnotations = None  # type: ignore[assignment]
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 if ROOT_DIR not in sys.path:
@@ -125,16 +129,12 @@ _DEFAULT_RUST_BIN = os.path.join(
 RUST_BIN = resolve_rust_bin()[0] or _DEFAULT_RUST_BIN
 
 MCP_INSTRUCTIONS = (
-    "Citadel-Math Deterministik Matematik ve Fizik Doğrulama MCP Sunucusu. "
-    "Olasılıksal tahmin yerine Z^7 sembolik AST boyut analizi, Z[x1..xn] kanonik polinom "
-    "ve yan-koşul (GuardedPoly) ispat çekirdeği, IEEE-754 dışa yuvarlamalı Interval64 + Dual64 "
-    "otomatik türev, 355 NIST CODATA sabiti, AND-OR hipergraf formül sentezi, RK4/RK45 yörünge "
-    "simülasyonu, NASA SP-8007 burkulma + PICA-X TPS dayanım analizi ve 6.912 adaylı Pareto "
-    "tersine mühendislik tasarım motorunu deterministik olarak sunar. "
-    "SORUMLULUK REDDİ (DISCLAIMER): Bu MCP sunucusunun kullanımı tamamen ilgili kişi, grup veya "
-    "kurumların kendi tercih ve sorumluluğundadır; 'OLDUĞU GİBİ' (AS IS) sunulur, sertifikalı "
-    "mühendislik onayı yerine geçmez ve çıktılarının kullanımından doğabilecek hiçbir yasal veya "
-    "mali sorumluluk geliştiriciye yüklenemez (bkz. DISCLAIMER.md ve LICENSE §§ 15-16)."
+    "Citadel-Math (kmath-mcp): offline deterministic math, SI unit, and physics verification MCP server "
+    "(pure-Rust #![forbid(unsafe_code)] core + zero-eval Python AST guard). "
+    "Exposes 16 tools by default, or use KMATH_PROFILE=core (5 tools) to cut schema context by ~69%. "
+    "Use targeted checks (kmath_dimension_check, kmath_prove_identity, kmath_interval_eval, kmath_physical_bounds_check) "
+    "for formula verification, and reserve kmath_audit for full 33-gate self-tests. "
+    "Provided AS IS without warranty; not a substitute for certified FEA/CFD sign-off (see DISCLAIMER.md)."
 )
 
 _CORE_TOOLS: Tuple[str, ...] = (
@@ -199,6 +199,26 @@ def resolve_active_profile(profile: Optional[str] = None) -> str:
     return normalized
 
 
+_TOOL_META: Dict[str, Tuple[str, bool]] = {
+    "kmath_audit": ("Run 33-Gate Self-Audit", True),
+    "kmath_dimension_check": ("Check SI Dimensions & Scale", True),
+    "kmath_constant": ("Lookup CODATA/IAU Constant", True),
+    "kmath_materials": ("Query Materials Database", True),
+    "kmath_stress_check": ("Check Shell Stress & TPS", True),
+    "kmath_simulate_trajectory": ("Simulate 2D RK4 Trajectory", True),
+    "kmath_solve_for": ("Symbolically Isolate Variable", True),
+    "kmath_prove_identity": ("Prove Algebraic Identity", True),
+    "kmath_interval_eval": ("Evaluate Interval64 Bounds", True),
+    "kmath_synthesize": ("Synthesize Formula Hypergraph", True),
+    "kmath_inverse_design": ("Run Aerospace Inverse Design", True),
+    "kmath_physical_bounds_check": ("Check Physics Conservation Bounds", True),
+    "kmath_regime_check": ("Check Law Validity Regime", True),
+    "kmath_buckingham_pi": ("Discover Buckingham-Pi Groups", True),
+    "kmath_pareto_front": ("Compute Pareto Front", True),
+    "kmath_flow_sim": ("Simulate UAV Aero & 3D CFD", False),
+}
+
+
 def build_mcp_server(profile: Optional[str] = None) -> FastMCP:
     """Construct a FastMCP server exposing only the tools in the requested profile."""
     resolved = resolve_active_profile(profile)
@@ -207,7 +227,21 @@ def build_mcp_server(profile: Optional[str] = None) -> FastMCP:
         if tool_name not in _TOOL_WRAPPERS:
             raise KeyError(f"Profile {resolved!r} references unregistered tool {tool_name!r}.")
         wrapper, doc = _TOOL_WRAPPERS[tool_name]
-        server.tool(name=tool_name, description=doc)(wrapper)
+        title, read_only = _TOOL_META.get(tool_name, (tool_name, True))
+        kwargs: Dict[str, Any] = {
+            "name": tool_name,
+            "title": title,
+            "description": doc,
+        }
+        if ToolAnnotations is not None:
+            kwargs["annotations"] = ToolAnnotations(
+                title=title,
+                readOnlyHint=read_only,
+                destructiveHint=False,
+                idempotentHint=True,
+                openWorldHint=False,
+            )
+        server.tool(**kwargs)(wrapper)
     return server
 
 
@@ -544,11 +578,14 @@ def _resolve_expression_dimension(
 
 @_async_mcp_tool
 def kmath_audit() -> str:
-    """Matematik Çekirdeğinin hem 13 katmanlı Python SSOT denetimini hem de 20 katmanlı saf-Rust Citadel-Math kanıt ve 4-katmanlı epistemik öz-doğrulama denetimini (toplam 33 kapı) koşturur.
+    """Run the full 33-gate Python SSOT (13) and Rust proof/epistemic (20) self-audit (~220 ms).
+
+    Use only for system health verification; use targeted kmath_*_check tools for single formulas instead.
+    Read-only, offline, and deterministic; returns status='error' or failed gate details if a check fails.
 
     Example:
         kmath_audit()
-        -> {"status": "ok", "python_ssot_audit": {"canonical_laws": 367, ...}, "rust_citadel_core_audit": {"passed": true, ...}}
+        -> {"status": "ok", "python_ssot_audit": {"canonical_laws": 381, ...}, "rust_citadel_core_audit": {"passed": true, ...}}
     """
     if not os.path.exists(DB_PATH):
         return json.dumps(
@@ -640,7 +677,10 @@ def kmath_dimension_check(
     rhs: Annotated[str, Field(description="Sağ taraf ifadesi, SI birimi veya boyut adı (örn: 'kg * m / s^2', 'Pa', 'G * m1 * m2 / r**2').")],
     var_dimensions_json: Annotated[str, Field(description="Opsiyonel özel değişken boyut sözlüğü JSON'u. SI ekseni ('L', 'M', 'T', 'M L T^-2'), kategori ('length', 'pressure') veya SI birimi ('Pa', 'm') kabul eder (örn: '{\"d\": \"L\", \"P\": \"pressure\"}').")] = "",
 ) -> str:
-    """İki fiziksel ifadenin, SI biriminin veya denklemin Z^7 ([M, L, T, I, Theta, N, J]) boyutsal homojenliğini ve birim ölçek eşliğini denetler.
+    """Check Z^7 ([M,L,T,I,Theta,N,J]) SI dimensional homogeneity and unit-scale ratio (e.g., kN vs N).
+
+    Use before computing to catch 1000x scale bugs; use kmath_prove_identity for algebraic equivalence or kmath_regime_check for numeric validity ranges.
+    Read-only, zero-eval AST, deterministic; returns homogeneous=false and mismatch verdict on errors or bad syntax.
 
     Example:
         kmath_dimension_check("kN", "kg * m / s^2")
@@ -713,7 +753,10 @@ def kmath_dimension_check(
 def kmath_constant(
     query: Annotated[str, Field(description="Sabit sembolü ('c', 'G', 'h', 'hbar', 'k_B', 'e', 'm_e', 'm_p', 'mu_0', 'eps_0', 'sigma_SB', 'N_A', 'R_gas', 'g0', 'alpha', 'M_earth', 'mu_earth') veya İngilizce NIST adı/alt-dizesi ('Planck', 'magnetic', 'proton').")],
 ) -> str:
-    """355 resmi NIST CODATA fiziksel sabiti ve IAU gezegen parametreleri içerisinden kesin değer, birim ve tam duyarlılık sorgular.
+    """Look up exact NIST CODATA 2022 constants and IAU planetary parameters (355 entries).
+
+    Use for fundamental constants (c, h, mu_earth); use kmath_materials for engineering material properties.
+    Read-only, offline, deterministic; returns status='error' on blank query and closest matches on substring queries.
 
     Example:
         kmath_constant("c")
@@ -823,7 +866,10 @@ def kmath_materials(
     sort_by: Annotated[str, Field(description="Sıralama kriteri: 'breaking_length' (km), 'specific_strength', 'yield_strength' (MPa), veya 'max_temp' (K).")] = "breaking_length",
     category: Annotated[str, Field(description="Malzeme kategorisi: 'all', 'nanomaterial', 'composite', 'metal_alloy', 'superalloy', 'copper_superalloy', 'refractory_metal', 'ceramic_composite', 'uhtc_ceramic', 'technical_ceramic', 'semiconductor_optical', 'polymer', 'ablative_tps', 'insulator'.")] = "all",
 ) -> str:
-    """SSOT havacılık, yapısal, elastomer, manyetik, biyomedikal, seramik, yarı iletken, polimer ve TPS malzeme veritabanını (80 sertifikalı malzeme, 17 kategori, >=3 kaynak doğrulamalı) sorgular ve sıralar.
+    """Query, filter, and rank 88 certified aerospace, UAV, structural, elastomer, ceramic, and TPS materials (>=3 sources each).
+
+    Use to pick a material ID before calling kmath_stress_check; use kmath_constant for fundamental physics constants.
+    Read-only and unpaginated (all matching records returned); unknown categories return total_materials=0 with available_categories hints.
 
     Example:
         kmath_materials(sort_by="yield_strength", category="metal_alloy")
@@ -898,7 +944,10 @@ def kmath_stress_check(
     speed_ms: Annotated[float, Field(description="Uçuş hızı (m/s, Sutton-Graves ısınma ve PICA-X TPS hesabı için).")] = 7800.0,
     tank_pressure_bar: Annotated[float, Field(description="İç tank basıncı (bar).")] = 3.0,
 ) -> str:
-    """Tekil kaynaklı (SSOT) saf-Rust çekirdeğiyle ince cidarlı silindirik gövdede Biaxial Von Mises akma, NASA SP-8007 + Euler burkulma ve Sutton-Graves / PICA-X ablatif ısı kalkanı denetimini yürütür.
+    """Evaluate cylindrical-shell Biaxial Von Mises yield, NASA SP-8007 + Euler buckling, and PICA-X ablative TPS margins.
+
+    Use after selecting a material ID with kmath_materials; use kmath_interval_eval for tolerance sensitivity or kmath_flow_sim for UAV wings.
+    Read-only, offline, deterministic (pure Rust); returns pass/fail flags, safety factors, or status='error' on invalid material/binary.
 
     Example:
         kmath_stress_check("mat_alli_2195", mass_kg=45000, g_load=4.5, max_q_pa=35000, radius_m=1.8, length_m=14.0, wall_thickness_mm=5.0, speed_ms=2400, tank_pressure_bar=4.0)
@@ -932,7 +981,10 @@ def kmath_stress_check(
 def kmath_simulate_trajectory(
     vehicle_type: Annotated[str, Field(description="Simüle edilecek referans fırlatma aracı: 'compare' (3 mimari karşılaştırması), 'chemical' (2-kademeli LOX/RP-1), 'beamed' (Lazer SSTO) veya 'kinetic' (Kinetik hibrit).")] = "compare",
 ) -> str:
-    """Gerçek 4-aşamalı Runge-Kutta (RK4, O(dt^4)) yörünge entegratörü ile 2D atmosferik uçuş, G-kısma (throttle), Kepler yörünge (enberi/enöte/e) ve canlı ısı yükü simülasyonunu koşturur.
+    """Run a 2D 4th-order Runge-Kutta (RK4) rocket ascent trajectory with USSA-1976 atmosphere, G-throttling, and Kepler orbital metrics.
+
+    Use to evaluate a single vehicle profile (~5-20 ms); use kmath_inverse_design for multi-candidate sizing sweeps or kmath_flow_sim for fixed-wing UAVs.
+    Read-only, offline, and deterministic with no side effects; returns status='error' on invalid vehicle_type.
 
     Example:
         kmath_simulate_trajectory(vehicle_type="beamed")
@@ -968,7 +1020,10 @@ def kmath_solve_for(
     equation: Annotated[str, Field(description="Terslenecek 'LHS = RHS' denklemi (örn: 'delta_v = (g_0 * I_sp) * ln(m_0 / m_f)' veya 'P_beam = (F * v_e) / (2 * eta)').")],
     target_var: Annotated[str, Field(description="Yalnız bırakılacak hedef değişken adı (örn: 'm_0', 'I_sp', 'eta', 'v').")],
 ) -> str:
-    """Sembolik bir 'LHS = RHS' denklemini hedef değişken için cebirsel olarak tersler, zorunlu tanım kümesi yan koşullarını (!= 0, > 0, >= 0) ve ±sqrt dal uyarılarını çıkarır, sıfır-panik Rust kodu üretir.
+    """Symbolically isolate a target variable from an 'LHS = RHS' equation, surfacing domain guards (!=0, >0, >=0), +-sqrt branches, and safe Rust codegen.
+
+    Use to rearrange one known equation; use kmath_synthesize to chain multiple canonical laws or kmath_prove_identity to test equivalence.
+    Read-only, offline, deterministic; returns status='error' for non-invertible equations, missing symbols, or malformed input.
 
     Example:
         kmath_solve_for("delta_v = (g_0 * I_sp) * ln(m_0 / m_f)", "m_0")
@@ -986,7 +1041,10 @@ def kmath_prove_identity(
     rhs: Annotated[str, Field(description="Sağ cebirsel ifade (örn: 'x^2 + y^2 + z^2 + 2*x*y + 2*x*z + 2*y*z' veya 'x + 1').")],
     max_degree: Annotated[int, Field(description="Maksimum polinom derece bütçesi (varsayılan: 16).")] = 16,
 ) -> str:
-    """İki cebirsel ifadenin çok değişkenli kanonik polinom halkası Z[x_1, ..., x_n] (grevlex, checked_i64 taşma korumalı) üzerinde tam özdeşliğini ve tanım kümesi yan koşul korunumunu ispatlar.
+    """Prove exact checked-i64 polynomial/rational equivalence over Z[x1..xn] while enforcing denominator domain guards (e.g., x != 1).
+
+    Use to verify algebraic simplifications; use kmath_dimension_check for SI units or kmath_solve_for to isolate a variable.
+    Read-only, offline, deterministic; rejects overflow or dropped singularities with proven_identical=false and explicit guards.
 
     Example:
         kmath_prove_identity("(x^2 - 1) / (x - 1)", "x + 1")
@@ -1004,10 +1062,10 @@ def kmath_interval_eval(
     intervals_json: Annotated[str, Field(description="JSON object mapping each variable in expression to finite [lo, hi] bounds with lo <= hi (e.g., '{\"P\": [390000, 410000], \"r\": [1.795, 1.805], \"t\": [0.0049, 0.0051]}').")],
     diff_var: Annotated[str, Field(description="Optional variable name to compute an exact symbolic derivative for (empty string '' to skip; e.g., 't').")] = "",
 ) -> str:
-    """Evaluate worst-case tolerance bounds using IEEE 1788-2015 outward-rounded Interval64 arithmetic, Taylor/Mean-Value tightening, Dual64 midpoint gradient, and optional symbolic differentiation.
+    """Evaluate worst-case tolerance bounds using IEEE 1788-2015 outward-rounded Interval64, Taylor tightening, Dual64 gradient, and optional symbolic derivative.
 
-    Rejects malformed JSON, missing variables, or division by intervals containing 0 with status='error'.
-    Returns JSON with keys: status, outward_interval, taylor_mean_value_interval, taylor_width, midpoint_value_and_gradient, symbolic_derivative.
+    Use for numeric uncertainty propagation; use kmath_dimension_check for units or kmath_stress_check for cylindrical shell margins.
+    Read-only, offline, deterministic; rejects bad JSON, missing variables, or 0 in divisor with status='error'.
 
     Example:
         kmath_interval_eval("(P * r) / t", '{"P": [390000, 410000], "r": [1.795, 1.805], "t": [0.0049, 0.0051]}', "t")
@@ -1028,7 +1086,10 @@ def kmath_synthesize(
     target_var: Annotated[str, Field(description="Sentezlenecek hedef fiziksel nicelik (örn: 'E_k', 'P_beam', 'delta_v', 'm_0').")],
     max_depth: Annotated[int, Field(description="Maksimum hipergraf zincirleme derinliği (varsayılan: 4).")] = 4,
 ) -> str:
-    """Çift-yönlü AND-OR bilgi hipergrafı üzerinde eldeki girdilerden hedef fiziksel niceliği türeten tüm Z^7 doğrulamalı sembolik formülleri ve sıfır-panik Rust fonksiyonlarını sentezler.
+    """Chain canonical SSOT laws across the AND-OR hypergraph to synthesize Z^7-verified formulas and safe Rust code from known variables.
+
+    Use when no single equation is given; use kmath_solve_for to invert one equation or kmath_buckingham_pi for dimensionless groups.
+    Read-only, offline, deterministic; returns empty candidates or status='error' if no valid derivation path exists within max_depth.
 
     Example:
         kmath_synthesize("delta_v,g_0,I_sp,m_f", "m_0", max_depth=3)
@@ -1047,7 +1108,10 @@ def kmath_inverse_design(
     max_g_limit: Annotated[float, Field(description="İzin verilen azami ivme yükü ve motor kısma sınırı (G, örn: 4.5 veya 8.5).")] = 8.5,
     min_safety_factor: Annotated[float, Field(description="Minimum akma ve NASA SP-8007 burkulma emniyet katsayısı (örn: 1.35).")] = 1.35,
 ) -> str:
-    """Kapalı döngü tersine mühendislik ve Pareto optimizasyon motorunu (6.912 aday x G-kısmalı RK4 + sıkı Kepler enberi >= target_orbit_km + Von Mises + NASA SP-8007 burkulma + PICA-X TPS) çalıştırır.
+    """Run a closed-loop 6,912-candidate aerospace vehicle sizing sweep (RK4 ascent + SP-8007 buckling + PICA-X TPS + Pareto Skyline).
+
+    Heavier multi-design search; use kmath_simulate_trajectory for one vehicle or kmath_pareto_front to rank your own custom candidates.
+    Read-only, offline, deterministic; returns feasible Pareto-optimal configurations or an empty front if constraints are infeasible.
 
     Example:
         kmath_inverse_design(payload_kg=500.0, target_orbit_km=200.0, max_g_limit=8.5, min_safety_factor=1.35)
@@ -1083,7 +1147,10 @@ def kmath_physical_bounds_check(
     temp_cold_k: Annotated[Optional[float], Field(description="Soğuk kaynak sıcaklığı T_cold (K, > 0 ve <= T_hot).")] = None,
     entropy_delta_j_k: Annotated[Optional[float], Field(description="İzole sistem entropi değişimi dS (J/K, >= 0).")] = None,
 ) -> str:
-    """AGENTS.md Değişmez 2 uyarınca bir fiziksel/mühendislik adayını Termodinamik 1./2. Yasa, Carnot sınırı, Özel Görelilik nedenselliği (v < c) ve Momentum korunumuna karşı erken çıkış yapmadan denetler ve tespit edilen TÜM ihlalleri raporlar.
+    """Check universal physical bounds: Thermodynamics 1st/2nd law (Carnot), causality (v < c), and rocket momentum (F = m_dot * v_e).
+
+    Collects ALL violations without short-circuiting; omitted optional inputs are skipped. Use kmath_regime_check for law-specific ranges (e.g., subsonic Mach).
+    Read-only, offline, deterministic; returns physically_realizable boolean and violations[] list.
 
     Example:
         kmath_physical_bounds_check(velocity_ms=2400.0, temp_hot_k=3200.0, temp_cold_k=300.0, efficiency=0.68)
@@ -1117,7 +1184,10 @@ def kmath_regime_check(
     law_id: Annotated[str, Field(description="Kanonik yasa ID'si (örn: 'law_prandtl_glauert_subsonic_cp', 'law_ackeret_supersonic_wave_cp', 'law_lorentz_factor', 'law_mm1_mean_response_time').")],
     bindings_json: Annotated[str, Field(description="Sayısal değişken değerleri JSON'u (örn: '{\"Mach\": 0.55, \"C_p0\": -0.4}' veya '{\"v\": 299792458.0, \"c\": 299792458.0}').")],
 ) -> str:
-    """Faz 1.3 Fiziksel Geçerlilik Bölgesi (DomainBounds) kalkanı: Verilen sayısal girdilerin kanonik bir yasanın Mach, hız, basınç veya ergodik kararlılık rejim sınırları içinde kalıp kalmadığını denetler.
+    """Validate numeric inputs against a canonical law's physical validity regime (DomainBounds: Mach, speed, pressure, stability).
+
+    Use for law-specific regimes; use kmath_physical_bounds_check for universal Carnot/v<c/momentum checks or kmath_dimension_check for SI units.
+    Read-only, offline, deterministic; returns valid_in_regime=false with violated bounds or status='error' on unknown law_id/bad JSON.
 
     Example:
         kmath_regime_check("law_prandtl_glauert_subsonic_cp", '{"Mach": 0.55, "C_p0": -0.4}')
@@ -1136,7 +1206,10 @@ def kmath_buckingham_pi(
     samples_json: Annotated[str, Field(description="Opsiyonel deneysel/simülasyon örneklem dizisi JSON'u (örn: '[{\"r\": 80.5, \"E\": 8.4e13, \"rho\": 1.225, \"t\": 0.006}]').")] = "",
     repeating_csv: Annotated[str, Field(description="Opsiyonel tekrarlayan (pivot) taban değişkenleri öncelik listesi (örn: 'rho,v,L_char').")] = "",
 ) -> str:
-    """Tam tamsayı Z^7 çekirdek uzayı (nullspace) üzerinde Buckingham-Pi boyutsuz benzerlik gruplarını keşfeder, hedef ölçekleme yasasını ve sıfır-panik Rust kodunu sentezler, örneklem verilirse kalibre eder.
+    """Derive dimensionless Buckingham-Pi similarity groups over exact integer Z^7 nullspace and synthesize scaling laws with safe Rust code.
+
+    Use to discover new dimensionless groups from raw variables; use kmath_dimension_check to validate an existing formula's units.
+    Read-only, offline, deterministic; returns status='error' on unknown symbols or insufficient dimensional rank.
 
     Example:
         kmath_buckingham_pi("r,E,rho,t", "r")
@@ -1162,10 +1235,10 @@ def kmath_pareto_front(
     objectives_json: Annotated[str, Field(description="JSON array of objective objects {\"name\": str, \"direction\": \"min\" | \"max\", \"unit\"?: str} in order (e.g., '[{\"name\": \"mass_kg\", \"direction\": \"min\", \"unit\": \"kg\"}, {\"name\": \"sf\", \"direction\": \"max\", \"unit\": \"x\"}]').")],
     candidates_json: Annotated[str, Field(description="JSON array of candidate objects {\"id\": str, \"values\": [float, ...]} where values length and order match objectives_json (e.g., '[{\"id\": \"A\", \"values\": [1000.0, 1.4]}, {\"id\": \"B\", \"values\": [1220.0, 2.1]}]').")],
 ) -> str:
-    """Compute exact multi-objective Pareto optimality (Rank-0 Skyline), NSGA-II crowding distances, Utopia/Nadir reference vectors, compromise knee point, and 2D dominated hypervolume.
+    """Rank caller-supplied multi-objective candidates via exact Pareto Skyline (Rank 0), crowding distances, Utopia/Nadir vectors, knee point, and 2D hypervolume.
 
-    Rejects mismatched objective/value dimensions, invalid direction strings, or malformed JSON with status='error'.
-    Returns JSON with keys: status, pareto_front, crowding_distances, utopia, nadir, knee_point, hypervolume_2d.
+    Use for your own candidate table; use kmath_inverse_design for automated 6,912-candidate rocket sizing sweeps.
+    Read-only, offline, deterministic; rejects mismatched value lengths, invalid directions, or bad JSON with status='error'.
 
     Example:
         kmath_pareto_front('[{"name": "mass_kg", "direction": "min"}, {"name": "sf", "direction": "max"}]', '[{"id": "A", "values": [1000.0, 1.4]}, {"id": "B", "values": [1220.0, 2.1]}]')
@@ -1196,7 +1269,10 @@ def kmath_flow_sim(
     cfd3d_steps: Annotated[int, Field(description="3D D3Q19 zaman adımı sayısı (60..300, varsayılan 140).")] = 140,
     output_name: Annotated[str, Field(description="İsteğe bağlı güvenli çıktı öneki (yalnızca harf/rakam/'_'/'-', examples/ altına yazılır).")] = "",
 ) -> str:
-    """Saf Rust çok-doğruluklu İHA Aerodinamik, 3B CFD ve Mühendislik Süitini çalıştırır: XFOIL-sınıfı 72-panel Panel+BL (Thwaites/Michel/Head + LSB), 48-panel 3B VLM + Biot-Savart kanat ucu girdapları ve Trefftz X-kesiti, eCalc/QPROP BEMT motor-pervane tork dengesi, 15-mod Prandtl Lifting-Line, SSOT kanat kirişi boyutlandırma, 2B TRT-LBM ve isteğe bağlı 3B D3Q19 TRT-LBM hacimsel CFD. Etkileşimli 3B WebGL HTML + su geçirmez .stl + ParaView .vtk/_3d.vtk üretir.
+    """Run multi-fidelity fixed-wing NACA 4-digit UAV aero/CFD analysis (~1-4 s): 72-panel Panel+BL, 3D VLM, QPROP BEMT, lifting-line, spar sizing, and optional 3D D3Q19 LBM.
+
+    Writes local .html, .stl, and .vtk/_3d.vtk artifacts under examples/; use kmath_simulate_trajectory for rocket ascent or kmath_stress_check for cylindrical tanks.
+    Offline and deterministic (not a certified high-Re RANS solver); returns status='error' on invalid airfoil codes or parameters.
 
     Example:
         kmath_flow_sim(airfoil="4415", aoa_deg=6.0, velocity_ms=22.0, span_m=2.2, chord_m=0.28, mass_kg=5.0)

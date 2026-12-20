@@ -191,6 +191,19 @@ class TestMcpToolProfiles(unittest.TestCase):
             f"Expected core schema ({core_bytes}B) < 45% of all ({all_bytes}B)",
         )
 
+    def test_all_tools_expose_mcp_annotations(self):
+        server = kmath_mcp.build_mcp_server("all")
+        tools = asyncio.run(server.list_tools())
+        self.assertEqual(len(tools), 16)
+        for tool in tools:
+            with self.subTest(tool=tool.name):
+                self.assertIsNotNone(tool.annotations, f"Missing annotations on {tool.name}")
+                self.assertFalse(tool.annotations.destructiveHint)
+                self.assertTrue(tool.annotations.idempotentHint)
+                self.assertFalse(tool.annotations.openWorldHint)
+                expected_ro = tool.name != "kmath_flow_sim"
+                self.assertEqual(tool.annotations.readOnlyHint, expected_ro)
+
 
 if __name__ == "__main__":
     unittest.main()

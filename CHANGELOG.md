@@ -4,6 +4,17 @@ All notable changes to **Citadel-Math (`citadel_math_core` + `kmath-mcp`)** are 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.3] - 2026-12-20
+
+### Added
+- **MCP Tool Profiles (`kmath_mcp.py`, `mcp_config.example.json`):** Added `KMATH_PROFILE` / `--profile` (`core`, `physics`, `aerospace`, `all`) and `--list-profiles`. `core` (5 tools) cuts serialized `FastMCP.list_tools()` schema context by **69.0%** vs. `all` (16 tools, including `kmath_flow_sim`).
+- **MCP `ToolAnnotations` & Routing-Guided English Schemas (`kmath_mcp.py`):** Added `ToolAnnotations` (`title`, `readOnlyHint`, `destructiveHint=False`, `idempotentHint=True`, `openWorldHint=False`) and concise English sibling-tool routing/error semantics across all 16 tools (raising Glama TDQS clarity; `kmath_flow_sim` accurately marked `readOnlyHint=False` since it writes `.html`/`.stl`/`.vtk` files under `examples/`).
+- **Reproducible Benchmarks & Agent Transcript (`scripts/bench_mcp.py`, `README.md`, `site/`):** Added reproducible `p50`/`p95`/`p99` latency + schema-size benchmark script, real verbatim Before/After JSON guardrail log, and a clear `AGPL-3.0-only` vs. Commercial License comparison table.
+- **Glama & Dependency Governance (`glama.json`, `.github/dependabot.yml`):** Added `glama.json` maintainer verification, README Glama score badge/backlink, and weekly Dependabot updates for `cargo`, `pip`, and `github-actions`.
+
+### Changed
+- **Sync Metadata & Counts:** Updated `server.json`, `pyproject.toml`, `README.md`, and `site/` to reflect all **16 MCP tools**, **33 audit gates** (`13` Python + `20` Rust), **381 canonical laws**, and **88 materials**.
+
 ## [0.2.2] - 2026-11-25
 
 ### Fixed (6 Real Physics & Numerical Bugs Caught by Independent Oracles & Anchors)
