@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 // Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License (see LICENSE and COMMERCIAL_LICENSE.md).
 // Matematik Çekirdeği — IEEE-754 Dışa Yuvarlamalı Aralık Aritmetiği (Interval64)
 // ve İleri Mod Otomatik Türev (Dual64 / Taylor-Mean-Value Aralık Kapanımı)

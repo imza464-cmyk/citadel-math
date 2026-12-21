@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 # Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License.
 """Unit tests for scripts/slop_audit.py v2.0 (32-rule Anti-AI-Slop auditor)."""
 

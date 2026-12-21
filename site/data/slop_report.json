@@ -1,7 +1,7 @@
 {
   "tool": "Citadel Slop Audit v2.1",
   "rule_count": 32,
-  "generated_utc": "2026-12-20T17:11:14Z",
+  "generated_utc": "2026-12-21T11:50:58Z",
   "max_score_gate": 15,
   "passed": true,
   "pages_audited": 10,

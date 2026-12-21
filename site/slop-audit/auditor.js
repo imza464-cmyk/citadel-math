@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 // Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License.
 // Citadel Anti-AI-Slop v2.1 — Browser-Side 32-Rule Deterministic Auditor (zero external dependencies)
 (function () {

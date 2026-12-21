@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 # Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License.
 """
 slop_audit.py v2.1 — Research-Backed Anti-AI-Slop Auditor & Scalable Web Corpus Scanner.

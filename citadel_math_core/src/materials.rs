@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 // Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License (see LICENSE and COMMERCIAL_LICENSE.md).
 // Matematik Çekirdeği — Tekil Kaynaklı (SSOT JSON) Malzeme Bilimi, NASA SP-8007 + Euler Burkulma ve Ablatif TPS Motoru
 

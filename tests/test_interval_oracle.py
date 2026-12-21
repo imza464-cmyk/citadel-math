@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 """Independent 80-Digit Arbitrary-Precision Decimal Oracle Tests for Rust Interval64.
 
 Verifies IEEE 1788-2015 outward-rounding containment (`lo <= exact_80digit <= hi`)
