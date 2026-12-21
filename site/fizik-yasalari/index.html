@@ -45,7 +45,7 @@
       <a href="../" class="brand" data-nav="overview">
         <span class="brand-mark">Z⁷</span>
         <span>citadel-math</span>
-        <span class="version-pill">v0.2.2</span>
+        <span class="version-pill">v0.2.3</span>
       </a>
 
       <nav class="topnav" aria-label="Ana gezinme">
@@ -82,7 +82,7 @@
         <div class="hero-split">
           <div>
             <div class="eyebrow-row" data-i18n-html="hero.eyebrow">
-              citadel-math v0.2.2 · Rust (<code>#![forbid(unsafe_code)]</code>) + Python · AGPL-3.0 / Ticari
+              citadel-math v0.2.3 · Rust (<code>#![forbid(unsafe_code)]</code>) + Python · AGPL-3.0 / Ticari
             </div>
 
             <h1 class="hero-title" data-i18n="hero.title">
@@ -103,7 +103,7 @@
                 <span class="mono" style="font-size:0.69rem;color:var(--text-dim);" data-i18n="hero.anon">çevrimdışı · açık kaynak</span>
               </div>
               <div class="quickrun-cmd">
-                <code id="heroQuickCmd">docker run -i --rm --read-only --cap-drop=ALL --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.2</code>
+                <code id="heroQuickCmd">docker run -i --rm --read-only --cap-drop=ALL --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.3</code>
                 <button id="heroCopyBtn" class="mini-btn" data-i18n="btn.copy">Kopyala</button>
               </div>
             </div>
@@ -111,7 +111,7 @@
             <div class="cta-row">
               <button class="btn primary" data-nav="sandbox" data-i18n="hero.ctaSandbox">Z⁷ Denetleyiciyi Aç</button>
               <button class="btn" data-nav="uavflow" data-i18n="hero.ctaUav">3D İHA CFD Stüdyosu</button>
-              <a class="btn" href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.2" target="_blank" rel="noopener" data-i18n="hero.ctaDl">v0.2.2 İndir</a>
+              <a class="btn" href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.3" target="_blank" rel="noopener" data-i18n="hero.ctaDl">v0.2.3 İndir</a>
             </div>
           </div>
 
@@ -212,8 +212,8 @@
       <div id="tab-install-docker" class="tab-panel active" role="tabpanel">
         <p>Host makinede Rust veya Python kurulu olmadan, non-root <code>UID 10001</code>, salt-okunur dosya sistemi ve sıfır ağ erişimiyle doğrudan GHCR'den çalıştırın (herkese açık, <code>docker login</code> gerekmez):</p>
         <div class="code-head">
-          <span>ghcr.io/imza464-cmyk/citadel-math:0.2.2 · sertleştirilmiş non-root konteyner (33/33 kapı doğrulandı)</span>
-          <button class="mini-btn" data-copy="docker run -i --rm --read-only --tmpfs /tmp:size=64M,noexec,nosuid --cap-drop=ALL --security-opt=no-new-privileges:true --pids-limit=128 --memory=512m --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.2">Kopyala</button>
+          <span>ghcr.io/imza464-cmyk/citadel-math:0.2.3 · sertleştirilmiş non-root konteyner (33/33 kapı doğrulandı)</span>
+          <button class="mini-btn" data-copy="docker run -i --rm --read-only --tmpfs /tmp:size=64M,noexec,nosuid --cap-drop=ALL --security-opt=no-new-privileges:true --pids-limit=128 --memory=512m --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.3">Kopyala</button>
         </div>
         <pre class="code-block">docker run -i --rm \
   --read-only \
@@ -223,16 +223,16 @@
   --pids-limit=128 \
   --memory=512m \
   --network=none \
-  ghcr.io/imza464-cmyk/citadel-math:0.2.2</pre>
+  ghcr.io/imza464-cmyk/citadel-math:0.2.3</pre>
       </div>
 
       <div id="tab-install-wheel" class="tab-panel" role="tabpanel">
-        <p>1) <a href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.2" target="_blank" rel="noopener">GitHub Releases v0.2.2</a> sayfasından platform ikilisini indirip <code>PATH</code>'e veya <code>KMATH_RUST_BIN</code> değişkenine koyun. 2) Wheel paketini tek komutla kurun (SSOT veritabanları wheel içine gömülüdür):</p>
+        <p>1) <a href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.3" target="_blank" rel="noopener">GitHub Releases v0.2.3</a> sayfasından platform ikilisini indirip <code>PATH</code>'e veya <code>KMATH_RUST_BIN</code> değişkenine koyun. 2) Wheel paketini tek komutla kurun (SSOT veritabanları wheel içine gömülüdür):</p>
         <div class="code-head">
-          <span>pip · doğrudan v0.2.2 wheel kurulumu (33.6 sn temiz venv doğrulandı)</span>
-          <button class="mini-btn" data-copy="pip install https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2-py3-none-any.whl">Kopyala</button>
+          <span>pip · doğrudan v0.2.3 wheel kurulumu (33.6 sn temiz venv doğrulandı)</span>
+          <button class="mini-btn" data-copy="pip install https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3-py3-none-any.whl">Kopyala</button>
         </div>
-        <pre class="code-block">pip install https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2-py3-none-any.whl
+        <pre class="code-block">pip install https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3-py3-none-any.whl
 kmath stats &amp;&amp; kmath audit &amp;&amp; kmath rust audit</pre>
       </div>
 
@@ -584,7 +584,7 @@ kmath-mcp ile (ham JSON çıktıları):
       <h2 id="mcp-config">İstemci Yapılandırması (Claude Desktop / Cursor / Windsurf)</h2>
       <div class="tab-bar" role="tablist" data-tab-group="mcpcfg">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="mcp-docker">Docker / GHCR</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="mcp-uvx">uvx (v0.2.2 Wheel)</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="mcp-uvx">uvx (v0.2.3 Wheel)</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="mcp-local">Yerel Python</button>
       </div>
 
@@ -603,7 +603,7 @@ kmath-mcp ile (ham JSON çıktıları):
         "--cap-drop=ALL",
         "--security-opt=no-new-privileges:true",
         "--network=none",
-        "ghcr.io/imza464-cmyk/citadel-math:0.2.2"
+        "ghcr.io/imza464-cmyk/citadel-math:0.2.3"
       ]
     }
   }
@@ -612,7 +612,7 @@ kmath-mcp ile (ham JSON çıktıları):
 
       <div id="tab-mcp-uvx" class="tab-panel" role="tabpanel">
         <div class="code-head">
-          <span>mcp_config.json · uvx + v0.2.2 Wheel + Hazır İkili</span>
+          <span>mcp_config.json · uvx + v0.2.3 Wheel + Hazır İkili</span>
           <button class="mini-btn" data-copy-target="mcpCfgUvx">Kopyala</button>
         </div>
         <pre id="mcpCfgUvx" class="code-block">{
@@ -621,7 +621,7 @@ kmath-mcp ile (ham JSON çıktıları):
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2-py3-none-any.whl",
+        "https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3-py3-none-any.whl",
         "kmath-mcp"
       ],
       "env": {
@@ -655,9 +655,9 @@ kmath-mcp ile (ham JSON çıktıları):
       </div>
     </section>
 
-    <!-- 8. DOĞRULAMA, HIZ, SORUN GİDERME & v0.2.2 İNDİRME -->
+    <!-- 8. DOĞRULAMA, HIZ, SORUN GİDERME & v0.2.3 İNDİRME -->
     <section id="sec-benchmarks" class="section">
-      <h1 data-i18n="bench.title">Doğrulama, Performans, Sorun Giderme &amp; v0.2.2 İndirme</h1>
+      <h1 data-i18n="bench.title">Doğrulama, Performans, Sorun Giderme &amp; v0.2.3 İndirme</h1>
 
       <div class="chart-card">
         <div class="chart-head">
@@ -731,30 +731,53 @@ kmath-mcp ile (ham JSON çıktıları):
         </div>
 
         <div class="panel-card">
-          <h3>v0.2.2 Yayın Varlıkları (Anonim / Şifresiz)</h3>
+          <h3>v0.2.3 Yayın Varlıkları (Anonim / Şifresiz)</h3>
           <ul class="plain-list mono" style="font-size:0.79rem;margin-bottom:10px;">
-            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/citadel_math_core-windows-x86_64.exe" target="_blank" rel="noopener">citadel_math_core-windows-x86_64.exe</a> (Windows x86_64 · SSOT gömülü)</li>
-            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/citadel_math_core-linux-x86_64" target="_blank" rel="noopener">citadel_math_core-linux-x86_64</a> (Linux x86_64 · SSOT gömülü)</li>
-            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2-py3-none-any.whl" target="_blank" rel="noopener">kmath_mcp-0.2.2-py3-none-any.whl</a> (Python Wheel · pip / uvx)</li>
-            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2.tar.gz" target="_blank" rel="noopener">kmath_mcp-0.2.2.tar.gz</a> (Kaynak Paketi)</li>
-            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a> (Kriptografik Doğrulama)</li>
+            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/citadel_math_core-windows-x86_64.exe" target="_blank" rel="noopener">citadel_math_core-windows-x86_64.exe</a> (Windows x86_64 · SSOT gömülü)</li>
+            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/citadel_math_core-linux-x86_64" target="_blank" rel="noopener">citadel_math_core-linux-x86_64</a> (Linux x86_64 · SSOT gömülü)</li>
+            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3-py3-none-any.whl" target="_blank" rel="noopener">kmath_mcp-0.2.3-py3-none-any.whl</a> (Python Wheel · pip / uvx)</li>
+            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3.tar.gz" target="_blank" rel="noopener">kmath_mcp-0.2.3.tar.gz</a> (Kaynak Paketi)</li>
+            <li><a href="https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a> (Kriptografik Doğrulama)</li>
           </ul>
           <div class="code-head">
             <span>GHCR İmajı (HTTP 200 public)</span>
-            <button class="mini-btn" data-copy="docker pull ghcr.io/imza464-cmyk/citadel-math:0.2.2">Kopyala</button>
+            <button class="mini-btn" data-copy="docker pull ghcr.io/imza464-cmyk/citadel-math:0.2.3">Kopyala</button>
           </div>
-          <pre class="code-block" style="margin-bottom:0;">ghcr.io/imza464-cmyk/citadel-math:0.2.2</pre>
+          <pre class="code-block" style="margin-bottom:0;">ghcr.io/imza464-cmyk/citadel-math:0.2.3</pre>
         </div>
+      </div>
+
+      <h2>Teknik Dokümantasyon &amp; Mimari Belgeler</h2>
+      <p>Depodaki mimari tasarım referansı, güncel yol haritası, doğrulama föyleri ve değişiklik günlüğü doğrudan GitHub üzerinden erişilebilir:</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Belge</th>
+              <th>Kapsam</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><a href="https://github.com/imza464-cmyk/citadel-math/blob/main/docs/YOL_HARITASI_2026.md" target="_blank" rel="noopener">docs/YOL_HARITASI_2026.md</a></td><td><code>v0.2.3</code> tamamlanan fazlar (Faz 0–7) ve <code>v0.3.0 → v1.0.0</code> yol haritası.</td></tr>
+            <tr><td><a href="https://github.com/imza464-cmyk/citadel-math/blob/main/docs/MATEMATIK_CEKIRDEGI_MIMARI_REFERANS.md" target="_blank" rel="noopener">docs/MATEMATIK_CEKIRDEGI_MIMARI_REFERANS.md</a></td><td>Saf matematik çekirdeği tasarım ilkeleri, 5 temel kayıt ve küçük doğrulama çekirdeği referansı.</td></tr>
+            <tr><td><a href="https://github.com/imza464-cmyk/citadel-math/blob/main/docs/DOGRULANMIS_TASARIM_FOYU.md" target="_blank" rel="noopener">docs/DOGRULANMIS_TASARIM_FOYU.md</a></td><td>Doğrulanmış ön tasarım föyü ve mühendislik marj raporu.</td></tr>
+            <tr><td><a href="https://github.com/imza464-cmyk/citadel-math/blob/main/docs/FAZ_6_ASTRODINAMIK_VE_YASALAR.md" target="_blank" rel="noopener">docs/FAZ_6_ASTRODINAMIK_VE_YASALAR.md</a></td><td>Astrodinamik (WGS84 J₂, Lambert) ve genişletilmiş kanonik yasalar.</td></tr>
+            <tr><td><a href="https://github.com/imza464-cmyk/citadel-math/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a></td><td><code>v0.2.0 → v0.2.3</code> sürüm değişiklik günlüğü (Keep a Changelog).</td></tr>
+            <tr><td><a href="https://github.com/imza464-cmyk/citadel-math/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a></td><td>Mühendislik değişmezleri (Z⁷ boyutsal homojenlik, SSOT, sıfır-<code>eval</code>).</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="mono">Citadel-Math v0.2.2 · © 2026 Mekserina Karaosmanoğlu · AGPL-3.0 / Commercial · Kullanım gönüllüdür (AS IS)</div>
+    <div class="mono">Citadel-Math v0.2.3 · © 2026 Mekserina Karaosmanoğlu · AGPL-3.0 / Commercial · Kullanım gönüllüdür (AS IS)</div>
     <div class="footer-links">
       <a href="../slop-audit/" data-site-href="../slop-audit/">Anti-AI-Slop v2.1</a>
       <a href="https://github.com/imza464-cmyk/citadel-math" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.2" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/imza464-cmyk/citadel-math/releases/tag/v0.2.3" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
+      <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/docs/YOL_HARITASI_2026.md" target="_blank" rel="noopener">Roadmap</a>
       <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING</a>
       <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY</a>
       <a href="https://github.com/imza464-cmyk/citadel-math/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">DISCLAIMER</a>
@@ -780,7 +803,7 @@ kmath-mcp ile (ham JSON çıktıları):
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
-  <script src="../data/ssot_bundle.js?v=f29a2ba19e"></script>
-  <script src="../app.js?v=c1877c93f5"></script>
+  <script src="../data/ssot_bundle.js?v=601a5e5abe"></script>
+  <script src="../app.js?v=4f59a354de"></script>
 </body>
 </html>

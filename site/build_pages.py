@@ -56,8 +56,8 @@ PAGES = {
     ),
     "benchmarks": (
         "performans-ve-indir",
-        "Citadel-Math Performans Kıyaslaması ve v0.2.2 İndirme | Matematik Çekirdeği",
-        "Citadel-Math v0.2.2 gecikme ölçümleri, standart ve literatür kıyaslaması, sorun giderme ve indirme bağlantıları.",
+        "Citadel-Math Performans Kıyaslaması ve v0.2.3 İndirme | Matematik Çekirdeği",
+        "Citadel-Math v0.2.3 gecikme ölçümleri, standart ve literatür kıyaslaması, sorun giderme ve indirme bağlantıları.",
     ),
 }
 

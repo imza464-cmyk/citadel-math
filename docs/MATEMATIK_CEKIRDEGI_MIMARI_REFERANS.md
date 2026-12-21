@@ -1,7 +1,8 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial -->
 # Matematik Çekirdeği — Mimari Referans
 
 **Tarih:** 26 Ekim 2026  
-**Durum:** Tarihsel mimari tasarım referansı (çalışan `v0.1.0` uygulaması ve CI doğrulaması için bkz. [`README.md`](../README.md) ve [`citadel_math_core/`](../citadel_math_core/)).  
+**Durum:** Tarihsel mimari tasarım referansı (güncel `v0.2.3` uygulaması ve CI doğrulaması için bkz. [`README.md`](../README.md) ve [`citadel_math_core/`](../citadel_math_core/)).  
 **Kapsam:** Bağımsız saf matematik, kanıt ve deterministik doğrulama projesi.
 
 ## 1. Amaç ve kesin ayrımlar

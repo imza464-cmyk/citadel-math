@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Citadel-Commercial
 // Copyright (c) 2026 Mekserina Karaosmanoğlu. Dual-licensed under GNU AGPL-3.0-only OR Commercial License (see LICENSE and COMMERCIAL_LICENSE.md).
-// Citadel-Math v0.2.2 — Precision Engineering Studio, Zero-Eval Z^7 AST Engine, SVG Ashby Plot & ⌘K Global Palette
+// Citadel-Math v0.2.3 — Precision Engineering Studio, Zero-Eval Z^7 AST Engine, SVG Ashby Plot & ⌘K Global Palette
 
 (() => {
   "use strict";
@@ -140,13 +140,13 @@
     "nav.benchmarks": "Bench & Get",
     "top.search": "Search…",
     "btn.copy": "Copy",
-    "hero.eyebrow": "citadel-math v0.2.2 · Rust (<code>#![forbid(unsafe_code)]</code>) + Python · AGPL-3.0 / Commercial",
+    "hero.eyebrow": "citadel-math v0.2.3 · Rust (<code>#![forbid(unsafe_code)]</code>) + Python · AGPL-3.0 / Commercial",
     "hero.title": "Dimensional Analysis, Interval Arithmetic, and Fixed-Wing UAV Sizing Core",
     "hero.sub": "<strong>Citadel-Math</strong> pairs a Pure-Rust core with an offline MCP interface for <strong>Z⁷ SI dimensional checks</strong>, IEEE 1788-2015 interval enclosures, guarded rational equivalence, and multi-fidelity fixed-wing UAV aerodynamics (XFOIL Panel+BL, 3D VLM, BEMT, 2D/3D LBM). All 381 equations, 658 symbols, 355 CODATA constants, and 88 materials load from a single JSON source.",
     "hero.anon": "offline · open source",
     "hero.ctaSandbox": "Open Z⁷ Checker",
     "hero.ctaUav": "3D UAV CFD Studio",
-    "hero.ctaDl": "Download v0.2.2",
+    "hero.ctaDl": "Download v0.2.3",
     "hero.quickTitle": "Quick Z⁷ Dimension Check",
     "hero.previewNote": "Browser JS preview · Authoritative engine: Pure-Rust binary",
     "hero.openFull": "Open Full Studio →",
@@ -192,14 +192,14 @@
     "mat.sub": "88 certified aerospace, UAV airframe (CFRP, GFRP, Balsa, EPO/EPP, Rohacell, PA12-CF15), civil, elastomer, biomedical, ceramic, UHTC &amp; ablative TPS materials (18 Ashby categories, ≥3 sources each) · <a href=\"https://github.com/imza464-cmyk/citadel-math/blob/main/database/materials.json\" target=\"_blank\" rel=\"noopener\">Source: database/materials.json</a>",
     "mcp.title": "Model Context Protocol Server (<code>kmath-mcp</code>)",
     "mcp.sub": "16 offline deterministic MCP tools (including <code>kmath_flow_sim</code> for 3D UAV CFD). Zero outbound network calls; every input passes the zero-<code>eval</code> AST whitelist.",
-    "bench.title": "Verification, Benchmarks, Troubleshooting & Download v0.2.2",
+    "bench.title": "Verification, Benchmarks, Troubleshooting & Download v0.2.3",
     "cmd.ph": "Search 381 laws, 658 symbols, 355 CODATA constants, 88 materials, or 16 MCP tools…",
   };
 
   const QUICKRUN_COMMANDS = {
-    docker: "docker run -i --rm --read-only --tmpfs /tmp:size=64M,noexec,nosuid --cap-drop=ALL --security-opt=no-new-privileges:true --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.2",
-    pip: "pip install https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2-py3-none-any.whl",
-    uvx: "uvx --from https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.2/kmath_mcp-0.2.2-py3-none-any.whl kmath stats",
+    docker: "docker run -i --rm --read-only --tmpfs /tmp:size=64M,noexec,nosuid --cap-drop=ALL --security-opt=no-new-privileges:true --network=none ghcr.io/imza464-cmyk/citadel-math:0.2.3",
+    pip: "pip install https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3-py3-none-any.whl",
+    uvx: "uvx --from https://github.com/imza464-cmyk/citadel-math/releases/download/v0.2.3/kmath_mcp-0.2.3-py3-none-any.whl kmath stats",
   };
 
   const LATENCY_BENCHMARKS = [
